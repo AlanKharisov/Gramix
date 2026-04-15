@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "photo-call-490110",
+  "private_key_id": "60bfa9483a3be943830668ebd61bd06df2322ea5",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC9q0mKUAJfSgNF\nT6lLWvAsoVqzRsyXnZ6K/GXNpZh19h0gGI9PUPKQTw+Sh/n6M3QoPSw+Igtd6aTs\nSMQ4aEikrqkQNXegiEE0jE4VP88rKqOvpDRygeA3fu0UVuho00zvYl90gpn6H+I4\nl7/exqw8pardPhQIaYsPG57S6tKEeEg6oMp0mrdL6i+v0OaTjBXXYAm6KAJ07PZu\nE333ShBlq6lMdXGxP7888XAO+rr9NnZKt4ynl872zYTSHKKDsO9IdQ8WgPGDOs2q\nzoULekfnDC6FIxWtHajtvgYfQQqJj8XdGyDUV3I7ANQfVchw/suUjLlhgsAHKjMY\ncNf6CfkXAgMBAAECggEARVYWvj9dfqQ56d6jTu7hmg8qbxtUs6BlUv3N4Y3F3Gmq\nYA9aZG59HhAo6zJWSgcBUax7PgOIED7XkaFQSialV76aA1jocIEfBSy9Zrs66tbd\nm9n1al7cLq1x0durfpawK1rU9mzACVYahwHCnJgYYttVSSfmfuTGdzFrsEMzzkTg\nQ1er6rKNo89FfewzXLNBvCl7IuORRH9lhFTUTRct0Z7mrBCqE1x+cFy99CKLW1HR\nkU5nGzQMw4720NknfuKFA96ltVijQyZBmrNMz9yVZqK+7m9mBs1GbMGh/EC21wUD\nuTZ8Ocl32VD+ka3Sk0Ztcb/ZBcMR5IX6hFSdUXL8cQKBgQD3VzAYS6RrLxqO3UzU\nkcSD5qwn/9zM3IcuNgIBkHwmTizpk9/Phuf0wHdASvasN6G4SK3v++GnwgBI8PEu\nEBqbSl2pzTQ2qJ/yHQhL9tN8PiaR/RQ53Irp+gdyGa3t/etFihE877nugrLAJTc4\no/+gj5zJl1T58dRBJN1Mm9wsawKBgQDETzapM6R3FdAmCOLmYTF6kR6oTPQfOC3w\nsrYTmbGRLlUuAUt5u1DedW8HFnrtWXQ03CXGMsMgIwC2RZHcGWGWERJ8IbepnCou\n3jm3MsT1IJfDMyuDCeAosa1RFwF1UoUp8QJEUJrY2kELCXAhjw28NcxeFpl8ZsJ0\nX63FId4RBQKBgQCv3g+1hrtu9vw0TwhdMRSBERiiDFzsUXXRFtfQUvLjrbxjjSCb\nh/oQXnWsgmDozVmxFgSPWhL2XIwlUSS8MvkoJ/V3UhBpOPcZiSkoEmYHto1oSoIC\nLl2bxotaxwWT7nNGa8icAny7KbV9yDh+jqWpfdPmxzLF0fyxIUw1N7GS5wKBgHeL\nGWk+NogCM4gF306Vn1DZMIcinYKpbmhmG7Sh4lzbjyl9xl1x8RQXBS6WxPLmh3pt\nGV+xp9tZFWTpxqH2ntOIv+3xhmt12sZBs3nZI9F2MJTBA10/1U5SrI116gBs6QSa\nbFv3jeRCPFuhOrRk7eNQC4y8TGlSFlZRsXsbXaSVAoGBAIiZ9o7nauLjWKVKFSAx\npXdWF6F3lZpCKjP/21KEHa9fuFGI2OHhZNCxYLTKbF/XdQPlDQgEcauDOZ1CmvG4\n4Q1jHx3v+ncK4syCXOjmUxs7jKH3efQH/eL8mBEDx4nG6NKzLatklfsHSsNCSPc+\nBGW9o3GwwscNCP+Sl5TCaZWG\n-----END PRIVATE KEY-----\n",
+  "client_email": "vision-app@photo-call-490110.iam.gserviceaccount.com",
+  "client_id": "108560660617518971553",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/vision-app%40photo-call-490110.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

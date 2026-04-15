@@ -1,0 +1,193 @@
+/* ===== ПРОФІЛЬ - ОПТИМІЗОВАНА АРХІТЕКТУРА ===== */
+.profile-page {
+    background: #121212 !important;
+    height: 100vh;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    overscroll-behavior-y: none; /* Блокуємо системне затемнення */
+}
+
+.profile-phone {
+    width: 100%;
+    max-width: 430px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: #121212 !important;
+    box-shadow: none !important; /* Вбиваємо фантомні тіні */
+}
+
+/* Контентна частина */
+.profile-fixed-content {
+    flex: 1;
+    height: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+    padding: 0 20px;
+    padding-bottom: 100px !important; /* Уніфікований відступ під навігацію */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Відступ форми від хедера */
+.spacer-top {
+    height: 30px; 
+    width: 100%;
+}
+
+.bomb-form-card {
+    width: 100%;
+    background: #1c1c1e;
+    padding: 25px;
+    border-radius: 30px;
+    border: 1px solid #2c2c2e;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.label-center {
+    display: block;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: white;
+}
+
+.gender-row-simple {
+    display: flex;
+    gap: 10px;
+}
+
+.g-btn-half {
+    flex: 1;
+    height: 50px;
+    border-radius: 12px;
+    border: none;
+    background: #2a2a2a;
+    color: #8e8e93;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.g-btn-half.active {
+    background: #dd1510;
+    color: white;
+}
+
+.vertical-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.v-box label { font-size: 0.85rem; color: #8e8e93; margin-left: 5px; margin-bottom: 4px; display: block;}
+.v-box input {
+    width: 100%;
+    height: 50px;
+    background: #2a2a2a;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 0 15px;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 700;
+    outline: none;
+}
+
+.norm-info-banner {
+    background: rgba(221, 21, 16, 0.1);
+    padding: 15px;
+    border-radius: 15px;
+    text-align: center;
+    color: #888;
+    border: 1px dashed #dd1510;
+    margin-top: 5px;
+}
+.norm-info-banner span { color: #dd1510; font-weight: 900; font-size: 1.3rem; }
+
+.bomb-save-btn {
+    height: 55px;
+    background: #dd1510;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.premium-logout-btn {
+    margin-top: 25px;
+    background: transparent;
+    border: none;
+    color: #555;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.delete-account-btn {
+    margin-top: 12px;
+    margin-bottom: 20px;
+    background: transparent;
+    border: none;
+    color: #dd1510;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.language-select {
+    width: 100%;
+    height: 50px;
+    background: #2a2a2a;
+    border: 1px solid #333;
+    border-radius: 12px;
+    color: white;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 0 15px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='%238e8e93'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+.language-select:focus { border-color: #dd1510; }
+.language-select option { background: #2a2a2a; color: white; }
+
+/* ── Privacy Policy Button ── */
+.privacy-policy-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid #333;
+    border-radius: 12px;
+    color: #aad3ff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.privacy-policy-btn:active { background: #1e1e1e; }

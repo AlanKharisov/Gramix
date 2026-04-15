@@ -1,0 +1,897 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;500;600;700;900&display=swap');
+
+:root {
+    --primary-red: #dd1510;
+    --bg-dark: #121212;
+    --card-bg: #1c1c1e;
+    --header-bg: #1c1c1e;
+    --text-gray: #8e8e93;
+    --accent-blue: #aad3ff;
+    --accent-yellow: #ffeeaa; /* Еталонний жовтуватий колір для білків */
+}
+
+/* ===== 1. ФУНДАМЕНТ АРХІТЕКТУРИ ===== */
+* { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+    background-color: var(--bg-dark) !important;
+    color: white;
+    font-family: 'Source Sans Pro', sans-serif;
+    width: 100%;
+    height: 100vh;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+}
+
+/* Оболонки всіх сторінок */
+.main-page, .profile-page, .history-page, .stats-page {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 100vh;
+    background-color: var(--bg-dark) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Головний контейнер телефону (ЖОДНИХ ПАДДІНГІВ ТУТ) */
+.main-phone, .profile-phone, .history-phone, .stats-phone {
+    background-color: var(--bg-dark) !important;
+    width: 100%;
+    max-width: 430px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin: 0 auto;
+    padding: 0 !important; /* Саме це гарантує, що шапка торкається країв */
+    box-shadow: none !important;
+}
+
+/* ===== 2. ІДЕАЛЬНА ШАПКА (Фон вгорі, текст опущений) ===== */
+.main-header {
+    background-color: var(--header-bg) !important;
+    display: flex;
+    justify-content: center; /* Строго центруємо логотип "CalorieSnap" */
+    align-items: center; 
+    
+    width: 100% !important;
+    margin: 0 !important;
+    
+    padding-top: max(env(safe-area-inset-top, 20px), 25px) !important; 
+    padding-bottom: 15px !important;
+    
+    min-height: calc(65px + env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+    border-bottom: 1px solid #2c2c2e;
+    z-index: 1000;
+    flex-shrink: 0;
+    position: relative; /* Необхідно для абсолютної позиції кнопки профілю */
+}
+
+.main-header-text { 
+    font-size: 22px; 
+    font-weight: 900; 
+    color: #ffffff !important; 
+    display: flex; 
+    align-items: center; 
+    margin: 0;
+    line-height: 1;
+}
+
+.red-part { color: var(--primary-red) !important; margin-right: 2px; }
+
+.main-profile-btn {
+    position: absolute; /* Вириваємо з потоку, щоб не зсувала логотип */
+    right: 20px;
+    bottom: 12px; /* Вирівнюємо відносно нижнього краю шапки */
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #2a2a2a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #ffffff;
+    cursor: pointer;
+    border: 1px solid #444;
+    margin: 0;
+}
+
+/* ===== 3. КОНТЕНТНА ОБЛАСТЬ (Паддінги тільки тут) ===== */
+/* Ми забрали .scroll-container з цього списку, щоб він не стискав телефон */
+.main-content, .profile-fixed-content, .stats-content, .history-content {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+    
+    padding: 20px 15px !important; /* Відступи контенту від країв */
+    padding-bottom: 110px !important; /* Відступ під навігацію */
+    
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    background-color: var(--bg-dark) !important;
+}
+
+/* Базовий клас скролу (без паддінгів, щоб не ламати сітку) */
+.scroll-container {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.main-content::-webkit-scrollbar, .scroll-container::-webkit-scrollbar, .profile-fixed-content::-webkit-scrollbar {
+    display: none;
+}
+
+/* ===== 4. НИЖНЯ НАВІГАЦІЯ ===== */
+.main-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(70px + env(safe-area-inset-bottom, 0px)); 
+    background: var(--header-bg) !important; 
+    box-shadow: none !important;
+    border-top: 1px solid #2c2c2e !important;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 2000;
+}
+
+/* ===== 5. КАРТКА НОРМИ ТА БЖУ ===== */
+.daily-norm-card {
+    background-color: var(--card-bg);
+    border-radius: 25px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.norm-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; text-align: center; }
+.progress-group { margin-bottom: 15px; }
+.macro-info { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.95rem; font-weight: 500; }
+.progress-bg { width: 100%; height: 10px; background-color: #333; border-radius: 5px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 5px; transition: width 0.5s ease; }
+
+.cal-fill { background-color: var(--accent-blue) !important; }
+.pro-fill { background-color: var(--accent-yellow) !important; }
+.fat-fill { background-color: #c7c7f1 !important; }
+.carb-fill { background-color: #c3f2cb !important; }
+
+.progress-group.is-over .macro-info span { color: var(--primary-red) !important; font-weight: 900; }
+.progress-group.is-over .progress-fill { background: var(--primary-red) !important; }
+
+/* ===== 6. СПИСОК СТРАВ ===== */
+.meals-list { display: flex; flex-direction: column; gap: 12px; }
+.meal-card {
+    background-color: var(--card-bg);
+    border-radius: 20px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.meal-card:active { transform: scale(0.98); }
+
+.meal-card-img {
+    width: 65px !important;
+    height: 65px !important;
+    min-width: 65px !important;
+    min-height: 65px !important;
+    border-radius: 50%;
+    object-fit: cover !important;
+    border: 2px solid var(--primary-red);
+    margin-right: 15px;
+}
+.meal-card-info h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 4px; color: white;}
+.meal-card-info p { color: var(--text-gray); font-size: 0.9rem; margin: 0;}
+
+/* ===== 7. ПЛАВАЮЧІ КНОПКИ КАМЕРИ ===== */
+.fab-container {
+    position: fixed;
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    z-index: 1500;
+}
+.fab-btn {
+    background-color: transparent !important; 
+    color: var(--primary-red); 
+    border: none;
+    box-shadow: none !important;
+    width: 65px; 
+    height: 65px;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    cursor: pointer;
+}
+.fab-btn svg { width: 50px; height: 50px; }
+
+/* ===== 8. ВІКНО РЕЗУЛЬТАТУ (Оверлей) ===== */
+.result-overlay-full {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg-dark);
+    z-index: 2500;
+    display: flex; justify-content: center;
+}
+.result-full-page {
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-dark);
+}
+
+.sheet-header {
+    display: flex; justify-content: center; align-items: center;
+    padding-top: max(env(safe-area-inset-top, 20px), 20px);
+    padding-bottom: 15px;
+    width: 100%;
+    position: relative;
+    border-bottom: 1px solid #2c2c2e;
+}
+.sheet-logo-center { font-size: 1.5rem; font-weight: 900; text-align: center; margin: 0; color: white;}
+.sheet-close { position: absolute; right: 20px; background: none; border: none; color: white; font-size: 2.5rem; line-height: 1; cursor: pointer; }
+
+.sheet-body { flex: 1; overflow-y: auto; padding: 20px; }
+.sheet-top-info { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
+.sheet-img {
+    width: 100px !important; height: 100px !important;
+    min-width: 100px !important; min-height: 100px !important;
+    border-radius: 50%; object-fit: cover !important;
+    border: 3px solid var(--primary-red);
+    flex-shrink: 0;
+}
+.sheet-img--no-photo {
+    background-color: #f0f0f0;
+}
+
+.edit-name-input { background: transparent; border: none; border-bottom: 2px solid var(--primary-red); color: white; font-size: 1.4rem; font-weight: 700; width: 100%; outline: none; padding-bottom: 5px; }
+.sheet-cals { color: var(--accent-yellow); font-size: 1.4rem; margin: 8px 0; }
+.sheet-macros-line { color: #ccc; font-size: 0.85rem; line-height: 1.4; }
+
+.sheet-divider { height: 1px; background: #333; margin: 20px 0; width: 100%; }
+
+.weight-editor label { color: var(--text-gray); font-size: 0.9rem; display: block; margin-bottom: 10px; }
+.editor-row { display: flex; gap: 10px; margin-bottom: 25px; }
+.editor-row input { flex: 1; background: #2a2a2a; border: 1px solid #444; border-radius: 12px; color: white; padding: 12px; outline: none; font-size: 1rem;}
+.editor-row button { background: transparent; border: 1px solid var(--primary-red); color: var(--primary-red); border-radius: 12px; padding: 0 15px; font-weight: 600; cursor: pointer; }
+
+.ingredients-section h4 { margin-bottom: 15px; font-size: 1.1rem; color: white;}
+.ing-item {
+    background: #2a2a2a;
+    border-radius: 15px;
+    padding: 12px 0 12px 15px !important;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    overflow: hidden;
+}
+.ing-name { color: var(--accent-blue); font-weight: 700; display: block; margin-bottom: 4px; }
+.ing-details p { font-size: 0.85rem; color: #bbb !important; margin-top: 4px; }
+.ing-details span { color: #bbb !important; }
+
+.ing-actions-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-left: 1px solid #3a3a3a;
+    margin-left: 12px;
+    min-width: 44px;
+}
+.ing-action-divider {
+    width: 100%;
+    height: 1px;
+    background: #3a3a3a;
+}
+.remove-ing-btn, .edit-ing-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+}
+.remove-ing-btn { color: #888; }
+.edit-ing-btn { color: #888; }
+
+.ing-search-wrapper { position: relative; }
+.ing-search-suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    border-radius: 12px;
+    max-height: 150px;
+    overflow-y: auto;
+    z-index: 10;
+}
+.ing-search-suggestions.above {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+.ing-suggestion-item {
+    padding: 10px 14px;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #333;
+}
+.ing-suggestion-item:last-child { border-bottom: none; }
+.ing-suggestion-item:active { background: #3a3a3a; }
+
+.ing-kcal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ing-kcal-row label { color: #aaa; font-size: 0.85rem; white-space: nowrap; }
+.ing-kcal-row input { flex: 1; }
+
+.ing-three-btns { display: flex; gap: 8px; }
+.ing-three-btns .manual-cancel-btn { flex: 1; }
+.ing-three-btns .ing-save-btn {
+    flex: 1.2;
+    height: 48px;
+    background: #3a3a3a;
+    color: #ccc;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ing-three-btns .ing-save-btn:disabled { opacity: 0.4; cursor: default; }
+.ing-three-btns .manual-submit-btn { flex: 1.5; }
+
+.ing-confirm-msg {
+    color: #ccc;
+    font-size: 1rem;
+    text-align: center;
+    margin: 4px 0 8px;
+}
+
+/* Equal-size buttons inside ingredient edit/delete popups */
+.ing-edit-modal .manual-cancel-btn,
+.ing-edit-modal .manual-submit-btn {
+    flex: 1;
+    height: 48px;
+}
+
+/* Red delete button in the delete-ingredient confirm popup */
+.ing-delete-confirm-btn {
+    flex: 1;
+    height: 48px;
+    background: var(--primary-red);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sheet-footer {
+    padding: 15px !important; 
+    background: var(--card-bg);
+    width: 100%;
+    border-top: 1px solid #333;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 15px) !important;
+}
+
+.action-buttons-row { display: flex; flex-direction: row; gap: 12px; width: 100%; }
+.save-btn-large, .delete-meal-btn-v2 {
+    flex: 1; height: 55px; border-radius: 12px; font-size: 1.1rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.save-btn-large { background: var(--primary-red); color: white; border: none; }
+.delete-meal-btn-v2 { background: #2a2a2a; color: #888888; border: none; }
+
+.bomb-save-btn {
+    margin-top: 28px;
+    background: var(--primary-red);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 34px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ===== 9. СПІНЕР ===== */
+.analyzing-overlay {
+    position: fixed; inset: 0; background: rgba(18, 18, 18, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3000;
+}
+.loading-spinner {
+    width: 60px; height: 60px; border: 5px solid rgba(221, 21, 16, 0.1); border-top: 5px solid var(--primary-red); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* ===== 10. ТАБЛИЦЯ ІСТОРІЇ ===== */
+.ingredients-table-card {
+    background: var(--card-bg);
+    border-radius: 25px;
+    padding: 20px;
+    border: 1px solid #2c2c2e;
+}
+
+.table-header { 
+    display: flex; 
+    justify-content: space-between; 
+    padding-bottom: 10px; 
+    border-bottom: 1px solid #333; 
+    font-size: 0.75rem; 
+    color: var(--text-gray); 
+    font-weight: 700; 
+}
+
+.col-weight { width: 50px; }
+.col-name { flex: 1; padding: 0 10px; }
+.col-metrics { display: flex; gap: 8px; width: 150px; justify-content: flex-end; }
+.col-metrics span { width: 32px; text-align: center; }
+
+.table-row { 
+    display: flex; 
+    align-items: center; 
+    padding: 12px 0; 
+    border-bottom: 1px solid #2c2c2e; 
+}
+.table-row:last-child { border-bottom: none; }
+
+.ing-weight { width: 50px; color: var(--text-gray); font-weight: 700; font-size: 0.85rem; }
+.ing-name-wrap { flex: 1; color: #ffffff; font-weight: 600; font-size: 0.95rem; padding: 0 10px; word-break: break-word; line-height: 1.2; }
+
+.ing-metrics { display: flex; gap: 8px; width: 150px; justify-content: flex-end; }
+.ing-metrics span { width: 32px; text-align: center; font-size: 0.85rem; font-weight: 700; }
+
+.m-cal { color: var(--primary-red); }
+.m-val { color: var(--text-gray); }
+
+.empty-msg { text-align: center; padding: 30px; color: #666; font-size: 0.95rem; }
+
+/* ===== INGREDIENT EDIT POPUP ===== */
+.ing-item-info { flex: 1; }
+.ing-edit-modal {
+    background: #1c1c1e;
+    border-radius: 20px;
+    padding: 24px;
+    width: calc(100% - 48px);
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid #2c2c2e;
+}
+.ing-edit-modal h4 {
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: center;
+    margin: 0;
+}
+.ing-edit-loading {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0;
+}
+.ing-edit-loading .loading-spinner {
+    width: 36px; height: 36px;
+    margin-bottom: 0;
+}
+
+/* ===== MANUAL TEXT ENTRY MODAL ===== */
+.manual-entry-card {
+    background: #1c1c1e;
+    border-radius: 20px;
+    padding: 24px;
+    width: calc(100% - 48px);
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid #2c2c2e;
+}
+.manual-entry-label {
+    color: #ccc;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    margin: 0;
+}
+.manual-entry-textarea {
+    background: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 12px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+    padding: 12px;
+    resize: none;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    line-height: 1.5;
+}
+.manual-entry-textarea:focus { border-color: var(--primary-red); }
+.manual-entry-actions {
+    display: flex;
+    gap: 10px;
+}
+.manual-cancel-btn {
+    flex: 1;
+    height: 48px;
+    background: #2a2a2a;
+    color: #888;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.manual-submit-btn {
+    flex: 2;
+    height: 48px;
+    background: var(--primary-red);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.manual-submit-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* pen FAB sizing — matches camera/gallery button scale */
+.fab-btn.pen {
+    width: 65px;
+    height: 65px;
+}
+.fab-btn.pen img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+}
+
+/* ===== ERROR MODAL CARD ===== */
+.error-modal-card {
+    background: #1c1c1e;
+    border-radius: 24px;
+    padding: 32px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: min(320px, 88vw);
+    border: 1px solid #2c2c2e;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+}
+.error-modal-logo {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+}
+.error-circle-illustration {
+    margin: 4px 0 2px;
+}
+.error-modal-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    margin: 0;
+    line-height: 1.4;
+}
+.error-ok-btn {
+    margin-top: 4px;
+    background: var(--primary-red);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 0;
+    width: 100%;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.error-stub-image {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #1c1c1e;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== MANUAL ENTRY PAGE ===== */
+.manual-entry-page {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-dark);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+}
+.manual-entry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 12px) + 12px) 16px 12px;
+    background: var(--bg-dark);
+    border-bottom: 1px solid #2c2c2e;
+    flex-shrink: 0;
+}
+.me-back-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+}
+.me-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    text-align: center;
+}
+.me-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.me-placeholder-img {
+    width: 120px;
+    height: 120px;
+    border-radius: 24px;
+    background: #1c1c1e;
+    border: 2px dashed #3a3a3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex-shrink: 0;
+}
+.me-field-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.me-field-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.me-text-input {
+    background: #1c1c1e;
+    border: 1px solid #3a3a3a;
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    padding: 12px 14px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+.me-text-input:focus { border-color: var(--primary-red); }
+.me-ingredients-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.me-ingredient-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.me-ing-name { flex: 2; }
+.me-ing-grams { flex: 1; min-width: 0; }
+.me-remove-btn {
+    background: #2a2a2a;
+    border: none;
+    border-radius: 10px;
+    color: #888;
+    cursor: pointer;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.me-add-ingredient-btn {
+    background: #1c1c1e;
+    border: 1px dashed #3a3a3a;
+    border-radius: 12px;
+    color: var(--primary-red);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 12px;
+    text-align: center;
+    width: 100%;
+}
+.me-validation-error {
+    color: var(--primary-red);
+    font-size: 0.85rem;
+    text-align: center;
+    margin: 0;
+}
+.me-footer {
+    padding: 12px 16px calc(env(safe-area-inset-bottom, 12px) + 12px);
+    background: var(--bg-dark);
+    border-top: 1px solid #2c2c2e;
+    flex-shrink: 0;
+}
+.me-submit-btn {
+    background: var(--primary-red);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 16px;
+    width: 100%;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.me-submit-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ===== 11. КАЛЕНДАР ТА СЕЛЕКТОР ПЕРІОДІВ (Статистика та Історія) ===== */
+.period-selector {
+    display: flex;
+    justify-content: space-around;
+    background: var(--card-bg);
+    padding: 5px;
+    border-radius: 15px;
+    border: 1px solid #2c2c2e;
+}
+.period-selector button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-gray);
+    padding: 10px 0;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.period-selector button.active { background: #333; color: white; }
+
+.calendar-card {
+    background: var(--card-bg);
+    border-radius: 25px;
+    padding: 20px;
+    border: 1px solid #2c2c2e;
+}
+.calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.calendar-nav h3 { font-size: 1.1rem; text-transform: capitalize; color: var(--accent-gold); font-weight: 800; margin: 0;}
+.nav-btns button { background: #2a2a2a; border: none; color: white; padding: 5px 12px; border-radius: 8px; margin-left: 8px; font-weight: bold; cursor: pointer;}
+
+/* СІТКА КАЛЕНДАРЯ */
+.calendar-grid { 
+    display: grid; 
+    grid-template-columns: repeat(7, 1fr); 
+    gap: 8px; 
+    text-align: center; 
+}
+.weekday { font-size: 0.75rem; color: #666; font-weight: 700; margin-bottom: 5px; }
+.calendar-day { 
+    aspect-ratio: 1; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 0.95rem; 
+    font-weight: 600; 
+    border-radius: 50%; 
+    cursor: pointer; 
+}
+
+/* Кольори днів */
+.calendar-day.day-good { color: #4CAF50; }
+.calendar-day.day-over { color: var(--primary-red); }
+.calendar-day.day-empty { color: #666; }
+.calendar-day.day-future { color: #444; pointer-events: none; }
+
+/* ── Photo fullscreen popup ── */
+.photo-fullscreen-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.93);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.photo-fullscreen-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    border: none;
+    color: #fff;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+}
+.photo-fullscreen-img {
+    max-width: 95vw;
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+/* ── History day meal cards ── */
+.history-day-meals {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.history-meal-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 10px 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+.history-meal-img {
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary-red);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.history-meal-info h4 {
+    margin: 0 0 2px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.history-meal-info p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #aaa;
+}
+.calendar-day.selected { background: #333 !important; color: white !important; border: 1px solid #555;}

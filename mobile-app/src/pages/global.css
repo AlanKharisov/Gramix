@@ -1,0 +1,578 @@
+/* ===== ГЛОБАЛЬНІ СТИЛІ ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  overflow-x: hidden; /* ЗАБОРОНЯЄМО ГОРИЗОНТАЛЬНИЙ СКРОЛ */
+  width: 100%;
+  max-width: 100%;
+  position: relative;
+  background-color: #161616;
+  font-family: "Source Sans Pro", sans-serif;
+}
+
+/* ===== БАЗОВИЙ КОНТЕЙНЕР ===== */
+.app-page {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #161616;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ОСНОВНИЙ КОНТЕЙНЕР - СТАТИЧНА ШИРИНА */
+.app-container {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  background-color: #161616;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  padding: 60px 0 70px 0; /* Висота header + footer */
+  box-sizing: border-box;
+}
+
+/* ===== HEADER - АБСОЛЮТНО ФІКСОВАНИЙ ===== */
+.app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  background-color: #323232;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  z-index: 1000;
+  border-bottom: 1px solid #4a4a4a;
+}
+
+/* Центрування header на великих екранах */
+@media (min-width: 431px) {
+  .app-header {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 430px;
+  }
+}
+
+/* Для малих екранів - на всю ширину */
+@media (max-width: 430px) {
+  .app-header {
+    left: 0;
+    transform: none;
+    width: 100%;
+  }
+}
+
+.app-header-text {
+  color: #ffffff;
+  font-size: clamp(18px, 5vw, 22px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.app-header-text span:first-child {
+  color: #dd1510;
+}
+
+.app-header-text span:last-child {
+  color: #ffffff;
+}
+
+.app-profile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #4a4a4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: absolute;
+  right: 20px;
+  top: 10px;
+}
+
+.app-profile-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ===== BOTTOM NAVIGATION - АБСОЛЮТНО ФІКСОВАНИЙ ===== */
+.app-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  background-color: #323232;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 1000;
+  border-top: 1px solid #4a4a4a;
+}
+
+/* Центрування bottom-nav на великих екранах */
+@media (min-width: 431px) {
+  .app-bottom-nav {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 430px;
+  }
+}
+
+/* Для малих екранів - на всю ширину */
+@media (max-width: 430px) {
+  .app-bottom-nav {
+    left: 0;
+    transform: none;
+    width: 100%;
+  }
+}
+
+.app-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  cursor: pointer;
+  width: 33.33%;
+  height: 70px;
+  background: none;
+  border: none;
+  transition: color 0.2s;
+}
+
+.app-nav-item svg {
+  fill: currentColor;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.app-nav-item span {
+  font-size: 12px;
+  color: currentColor;
+}
+
+.app-nav-item.active {
+  color: #dd1510;
+}
+
+/* ===== КОНТЕНТ - ТІЛЬКИ ВІН СКРОЛИТЬСЯ ===== */
+.app-content {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 16px 20px;
+  -webkit-overflow-scrolling: touch; /* Плавний скрол на iOS */
+}
+
+/* ===== ЛОГОТИП ===== */
+.app-logo {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background-image: url('https://assets.api.uizard.io/api/cdn/stream/5f2b344d-d841-4e70-99eb-61b29cde72d7.png');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  margin: 20px auto 24px;
+}
+
+/* ===== ЗАГОЛОВКИ ===== */
+.app-title {
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 375px) {
+  .app-title {
+    font-size: 28px;
+  }
+}
+
+.app-title span:first-child {
+  color: #dd1510;
+}
+
+.app-title span:last-child {
+  color: #ffffff;
+}
+
+.app-subtitle {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 16px;
+  text-align: center;
+  opacity: 0.53;
+  margin-bottom: 30px;
+  line-height: 1.4;
+}
+
+@media (max-width: 375px) {
+  .app-subtitle {
+    font-size: 14px;
+  }
+}
+
+/* ===== ФОРМИ ===== */
+.app-input {
+  width: 100%;
+  height: 56px;
+  margin-bottom: 16px;
+  padding: 0 20px;
+  border-radius: 28px;
+  border: 2px solid #323232;
+  background-color: #1e1e1e;
+  color: #ffffff;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.3s;
+  box-sizing: border-box;
+}
+
+.app-input:focus {
+  border-color: #dd1510;
+}
+
+.app-checkbox-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 30px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+.app-checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #dd1510;
+}
+
+.app-button-primary {
+  width: 100%;
+  height: 56px;
+  border-radius: 28px;
+  border: none;
+  background-color: #dd1510;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: background-color 0.3s;
+}
+
+.app-button-primary:hover {
+  background-color: #b5120e;
+}
+
+.app-button-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== КНОПКА З ВІДБИТКОМ ===== */
+.app-fingerprint-button {
+  width: 100%;
+  height: 56px;
+  border-radius: 28px;
+  border: none;
+  background: transparent;
+  color: #dd1510;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0;
+  transition: background-color 0.3s;
+}
+
+.app-fingerprint-button svg {
+  fill: #dd1510;
+  width: 28px;
+  height: 28px;
+}
+
+.app-fingerprint-button:hover {
+  background-color: rgba(221, 21, 16, 0.1);
+}
+
+/* ===== РОЗДІЛЬНИК ===== */
+.app-divider {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.1);
+  margin: 20px 0;
+}
+
+/* ===== ПОСИЛАННЯ ===== */
+.app-link {
+  margin-top: 25px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  text-align: center;
+}
+
+.app-link span {
+  color: #ff9500;
+  cursor: pointer;
+  margin-left: 5px;
+}
+
+.app-link span:hover {
+  text-decoration: underline;
+}
+
+/* ===== ПОМИЛКИ ===== */
+.app-error {
+  color: #dd1510;
+  font-size: 14px;
+  margin: 10px 0;
+  text-align: center;
+}
+
+/* ===== СТАТИСТИКА ===== */
+.stats-period-selector {
+  display: flex;
+  justify-content: space-around;
+  padding: 16px;
+  background-color: #323232;
+  margin: 16px 0;
+  border-radius: 12px;
+}
+
+.stats-period-btn {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 20px;
+  transition: all 0.2s;
+}
+
+.stats-period-btn.active {
+  background-color: #dd1510;
+  color: #ffffff;
+}
+
+.stats-month-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 16px;
+  margin: 16px 0;
+}
+
+.stats-month-btn {
+  background: none;
+  border: none;
+  color: #dd1510;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 8px 16px;
+}
+
+.stats-month-year {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stats-calendar {
+  background-color: #323232;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.stats-calendar-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.stats-calendar-weekday {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stats-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.stats-calendar-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.stats-calendar-day:hover {
+  transform: scale(1.1);
+}
+
+.stats-calendar-day.empty {
+  background: transparent;
+  cursor: default;
+}
+
+.stats-calendar-day.selected {
+  border: 2px solid #dd1510;
+}
+
+.stats-day-over {
+  background-color: #dd1510;
+  color: #ffffff;
+}
+
+.stats-day-good {
+  background-color: #4CAF50;
+  color: #ffffff;
+}
+
+.stats-day-under {
+  background-color: #FFA500;
+  color: #ffffff;
+}
+
+.stats-day-future {
+  background-color: #4a4a4a;
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stats-week-view {
+  display: flex;
+  justify-content: space-around;
+  padding: 20px 16px;
+  background-color: #323232;
+  margin: 16px 0;
+  border-radius: 20px;
+}
+
+.stats-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-week-number {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stats-week-name {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.stats-card {
+  background-color: #323232;
+  margin: 16px 0;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.stats-title {
+  color: #ffffff;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.stats-label {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.stats-value {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.stats-progress-bar {
+  width: 100%;
+  height: 10px;
+  background-color: #f2f2f2;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.stats-progress-fill {
+  height: 10px;
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+.stats-meal-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #4a4a4a;
+}
+
+.stats-meal-item:last-child {
+  border-bottom: none;
+}
+
+.stats-meal-name {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.stats-meal-calories {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.phone, .main-phone, .stats-phone, .history-phone {
+  width: 100%;       /* Було 430px, ставимо 100% */
+  max-width: 100%;   /* Прибираємо обмеження */
+  min-height: 100vh;
+  margin: 0;         /* Прибираємо центрування, бо ми вже на весь екран */
+}

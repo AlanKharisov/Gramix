@@ -1,0 +1,48 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ "main" ] # Сборка начнется при отправке кода в ветку main
+  workflow_dispatch: # Позволяет запускать сборку вручную нажатием кнопки
+
+jobs:
+  build:
+    name: Compile iOS App
+    runs-on: macos-latest # Мы запрашиваем у GitHub сервер на базе macOS
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Web App (React)
+        run: npm run build
+
+      - name: Sync iOS Project
+        run: npx cap sync ios
+
+      - name: Build Unsigned App (Xcode)
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath ./build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: Package to IPA
+        run: |
+          cd ios/App/build/Build/Products/Release-iphoneos
+          mkdir Payload
+          mv App.app Payload/
+          zip -r Payload.zip Payload
+          mv Payload.zip ${GITHUB_WORKSPACE}/CalorieSnap.ipa
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CalorieSnap-iOS-Unsigned
+          path: CalorieSnap.ipa

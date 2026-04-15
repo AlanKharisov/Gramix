@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;500;600;700;900&display=swap');
+
+:root {
+    --primary-red: #dd1510;
+    --bg-dark: #121212;
+    --header-bg: #1c1c1e;
+    --card-bg: #1c1c1e;
+    --text-gray: #8e8e93;
+    --accent-gold: #e6c891;
+}
+
+/* ===== СТАТИСТИКА - ОПТИМІЗОВАНА АРХІТЕКТУРА ===== */
+.stats-page {
+    display: flex;
+    justify-content: center;
+    height: 100vh;
+    width: 100%;
+    background: var(--bg-dark) !important;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+}
+
+.stats-phone {
+    width: 100%;
+    max-width: 430px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background-color: var(--bg-dark) !important;
+    box-shadow: none !important;
+}
+
+/* Хедер (Синхронізовано з Головною) */
+.stats-header {
+    background-color: var(--header-bg) !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: calc(env(safe-area-inset-top, 20px) + 20px) !important;
+    padding-bottom: 15px !important;
+    width: 100%;
+    min-height: 60px;
+    height: auto;
+    box-sizing: border-box;
+    border-bottom: 1px solid #2c2c2e;
+    z-index: 1000;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.stats-header-text { font-size: 1.5rem; font-weight: 900; color: white;}
+.stats-header-text span:first-child { color: var(--primary-red); }
+
+.stats-profile-icon {
+    position: absolute;
+    right: 20px;
+    background: #2a2a2a;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border: 1px solid #444;
+}
+
+/* Контентна частина */
+.stats-content {
+    flex: 1;
+    height: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+    padding: 20px;
+    padding-bottom: 100px !important; /* Уніфікований відступ */
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.stats-content::-webkit-scrollbar { display: none; }
+
+/* Селектор періодів */
+.period-selector {
+    display: flex;
+    justify-content: space-around;
+    background: var(--card-bg);
+    padding: 5px;
+    border-radius: 15px;
+    border: 1px solid #2c2c2e;
+}
+.period-selector button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-gray);
+    padding: 10px 0;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.period-selector button.active { background: #333; color: white; }
+
+/* Календар */
+.calendar-card {
+    background: var(--card-bg);
+    border-radius: 25px;
+    padding: 20px;
+    border: 1px solid #2c2c2e;
+}
+.calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.calendar-nav h3 { font-size: 1.1rem; text-transform: capitalize; color: var(--accent-gold); font-weight: 800;}
+.nav-btns button { background: #2a2a2a; border: none; color: white; padding: 5px 12px; border-radius: 8px; margin-left: 8px; font-weight: bold;}
+
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+.weekday { font-size: 0.75rem; color: #666; font-weight: 700; margin-bottom: 5px; }
+.calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: 600; border-radius: 50%; cursor: pointer; }
+
+/* Чисті правила кольорів для днів */
+.calendar-day.day-good { color: #4CAF50; }
+.calendar-day.day-over { color: var(--primary-red); }
+.calendar-day.day-empty { color: #666; }
+.calendar-day.day-future { color: #444; pointer-events: none; }
+.calendar-day.selected { background: #333 !important; color: white !important; border: 1px solid #555;}
+
+/* Картка підсумків */
+.stats-card {
+    background: var(--card-bg);
+    border-radius: 25px;
+    padding: 20px;
+    border: 1px solid #2c2c2e;
+}
+.stats-title { font-size: 1rem; color: var(--text-gray); margin-bottom: 15px; font-weight: 600; }
+.stats-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; font-weight: 700; }
+
+.stats-progress-bar { width: 100%; height: 8px; background-color: #333; border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+.stats-progress-fill { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
+
+.cal-fill { background-color: #aad3ff; }
+.pro-fill { background-color: var(--primary-red); }
+.fat-fill { background-color: #c7c7f1; }
+.carb-fill { background-color: #c3f2cb; }
+.fill-exceeded { background: var(--primary-red) !important; }
+
+/* Список страв */
+.meals-list-card {
+    background: var(--card-bg);
+    border-radius: 25px;
+    padding: 10px 20px;
+    border: 1px solid #2c2c2e;
+    display: flex; flex-direction: column;
+}
+.stats-meals h3 { font-size: 1.1rem; margin-bottom: 12px; margin-top: 10px; color: white; }
+.meal-item-row { padding: 15px 0; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+.meal-item-row:last-child { border-bottom: none; }
+.meal-name { font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+.meal-sub-calories { font-size: 0.9rem; color: var(--primary-red); font-weight: 700; }

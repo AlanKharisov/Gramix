@@ -1,0 +1,186 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700;900&display=swap');
+
+:root {
+  --primary-red: #dd1510;
+  --bg-dark: #121212;
+  --header-bg: #1e1e1e;
+  --input-bg: #2a2a2a;
+  --text-gray: #b3b3b3;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body, html {
+  margin: 0; padding: 0;
+  background-color: var(--bg-dark);
+  font-family: 'Source Sans Pro', sans-serif;
+  color: white;
+  overflow-x: hidden;
+}
+
+.biometric-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-dark);
+}
+
+/* Header */
+.biometric-header {
+  height: 60px;
+  background-color: var(--header-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid #222;
+  flex-shrink: 0;
+}
+
+.header-logo { font-size: 1.3rem; font-weight: 900; }
+.header-logo .red-part { color: var(--primary-red); }
+
+.header-avatar {
+  width: 35px; height: 35px;
+  background: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Body — fills remaining space below the header, owns the flex layout */
+.biometric-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 25px;
+}
+
+/* Main — scrollable area; content is vertically centered when it fits */
+.biometric-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 0;
+}
+
+/* Footer — save button pinned to the bottom, respects iOS/Android safe area */
+.biometric-footer {
+  flex-shrink: 0;
+  padding-top: 12px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.text-center { text-align: center; margin-bottom: 28px; }
+
+.main-title {
+  font-size: 2rem;
+  font-weight: 800;
+  margin: 0 0 10px 0;
+}
+
+.description {
+  font-size: 0.9rem;
+  color: var(--text-gray);
+  line-height: 1.5;
+  padding: 0 10px;
+  margin: 0;
+}
+
+/* Form */
+.form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.input-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input-label {
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.gender-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.gender-btn {
+  flex: 1;
+  height: 48px;
+  border-radius: 50px;
+  border: none;
+  background-color: #2a2a2a;
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gender-btn.active {
+  background-color: var(--primary-red);
+  color: white;
+  box-shadow: 0 4px 10px rgba(221, 21, 16, 0.35);
+}
+
+.gender-btn:not(.active) {
+  opacity: 0.75;
+}
+
+.input-field {
+  width: 100%;
+  height: 50px;
+  background-color: var(--input-bg);
+  border: 1px solid #333;
+  border-radius: 50px;
+  padding: 0 20px;
+  color: white;
+  font-size: 1rem;
+  font-family: inherit;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input-field::placeholder {
+  color: var(--text-gray);
+}
+
+.save-btn {
+  width: 100%;
+  height: 55px;
+  background-color: var(--primary-red);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s;
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.save-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}

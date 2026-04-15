@@ -1,0 +1,15 @@
+{
+  "appId": "com.caloriesnap.app",
+  "appName": "CalorieSnap",
+  "webDir": "dist",
+  "server": {
+    "cleartext": true,
+    "androidScheme": "http",
+    "allowNavigation": ["51.20.191.109", "51.20.191.109.sslip.io"]
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}
