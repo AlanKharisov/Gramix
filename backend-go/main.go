@@ -1,0 +1,245 @@
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/google/generative-ai-go/genai"
+	"google.golang.org/api/option"
+)
+
+const apiKey = "AIzaSyAs-do2oh9BTFpGGokoK4cmyyjsCzg5PGw"
+const modelName = "gemini-3.1-flash-lite-preview"
+
+// defaultSystemInstruction is used when the client does not send one.
+const defaultSystemInstruction = `You are a Food Analysis AI.
+STRICT RULES:
+1. NON-FOOD DETECTION: If input is not edible, return ONLY: {"error": "unrecognized_dish"}.
+2. OUTPUT FORMAT: Return ONLY valid JSON.
+3. STRUCTURE: Use exactly this schema:
+{
+  "dish_name": "Name of the dish",
+  "category": "Bread|Meat|Fish|Veggie|Fruit|Dairy|Sweet|Drink|Soup|Other",
+  "total_weight_g": 400,
+  "ingredients": [
+    {
+      "name": "ingredient name",
+      "weight_g": 100,
+      "calories": 250,
+      "protein": 10,
+      "fat": 5,
+      "carbs": 30
+    }
+  ]
+}
+4. MANDATORY NUTRIENTS: You MUST calculate calories, protein, fat, and carbs for every ingredient based on its weight. Never omit these fields.
+5. NO MARKDOWN: Do not include ` + "```" + `json or any text other than the raw JSON string.
+6. LANGUAGE: Respond in the language specified by the caller. Default: Ukrainian.`
+
+type AnalyzeRequest struct {
+	Image             string `json:"image"`
+	Text              string `json:"text"`
+	Language          string `json:"language"`
+	SystemInstruction string `json:"system_instruction"`
+}
+
+func main() {
+	r := gin.Default()
+
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"POST", "OPTIONS"},
+		AllowHeaders:     []string{"Content-Type"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+	}))
+
+	// ── /api/analyze ─────────────────────────────────────────────────────────
+	r.POST("/api/analyze", func(c *gin.Context) {
+		var req AnalyzeRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			return
+		}
+
+		if req.Image == "" && req.Text == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "image or text required"})
+			return
+		}
+
+		lang := req.Language
+		if lang == "" {
+			lang = "uk"
+		}
+
+		// Use caller-supplied system instruction if provided, else default.
+		sysInstruction := strings.TrimSpace(req.SystemInstruction)
+		if sysInstruction == "" {
+			sysInstruction = defaultSystemInstruction
+		}
+
+		ctx := context.Background()
+		client, err := genai.NewClient(ctx, option.WithAPIKey(apiKey))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		defer client.Close()
+
+		model := client.GenerativeModel(modelName)
+		model.SystemInstruction = &genai.Content{
+			Parts: []genai.Part{genai.Text(sysInstruction)},
+		}
+
+		// Build the user prompt — include language directive.
+		userPrompt := fmt.Sprintf(
+			"Analyze the food and return the JSON described in the system instructions. Respond in language: %s.",
+			lang,
+		)
+
+		var resp *genai.GenerateContentResponse
+
+		if req.Image != "" {
+			// ── Image path ────────────────────────────────────────────────
+			imgBytes, err := decodeBase64(req.Image)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_image_data"})
+				return
+			}
+
+			mimeType := detectMIME(req.Image)
+			resp, err = model.GenerateContent(
+				ctx,
+				genai.Text(userPrompt),
+				genai.Blob{MIMEType: mimeType, Data: imgBytes},
+			)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+		} else {
+			// ── Text path ─────────────────────────────────────────────────
+			textPrompt := fmt.Sprintf("%s\n\nFood description: %s", userPrompt, req.Text)
+			resp, err = model.GenerateContent(ctx, genai.Text(textPrompt))
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+		}
+
+		result := extractText(resp)
+		c.Data(http.StatusOK, "application/json", []byte(cleanJSON(result)))
+	})
+
+	// ── /api/analyze-label ────────────────────────────────────────────────────
+	r.POST("/api/analyze-label", func(c *gin.Context) {
+		var req AnalyzeRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			return
+		}
+
+		if req.Image == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "image required"})
+			return
+		}
+
+		ctx := context.Background()
+		client, err := genai.NewClient(ctx, option.WithAPIKey(apiKey))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		defer client.Close()
+
+		model := client.GenerativeModel(modelName)
+		model.SystemInstruction = &genai.Content{
+			Parts: []genai.Part{genai.Text(
+				`You are a nutrition label OCR expert. Read the label and extract macronutrients PER 100g (or per 100ml for liquids). ` +
+					`If the label shows per-serving values, convert them to per-100g using the serving size. ` +
+					`Return ONLY this JSON, no markdown, no extra text: ` +
+					`{"calories_per100":250,"protein_per100":12.5,"fat_per100":8.3,"carbs_per100":30.1} ` +
+					`All values must be numbers (float).`,
+			)},
+		}
+
+		imgBytes, err := decodeBase64(req.Image)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_image_data"})
+			return
+		}
+
+		mimeType := detectMIME(req.Image)
+		resp, err := model.GenerateContent(
+			ctx,
+			genai.Text("Extract the nutrition values from this label image."),
+			genai.Blob{MIMEType: mimeType, Data: imgBytes},
+		)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		result := extractText(resp)
+		c.Data(http.StatusOK, "application/json", []byte(cleanJSON(result)))
+	})
+
+	fmt.Println("CalorieSnap backend running on :8010")
+	r.Run(":8010")
+}
+
+// decodeBase64 strips the optional data-URL prefix and decodes the Base64 string.
+func decodeBase64(b64 string) ([]byte, error) {
+	if i := strings.Index(b64, ","); i != -1 {
+		b64 = b64[i+1:]
+	}
+	// Try standard encoding first, fall back to URL encoding.
+	data, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		data, err = base64.URLEncoding.DecodeString(b64)
+	}
+	return data, err
+}
+
+// detectMIME returns "image/png" when the data-URL prefix says so, else "image/jpeg".
+func detectMIME(b64 string) string {
+	if strings.Contains(b64[:min(40, len(b64))], "image/png") {
+		return "image/png"
+	}
+	return "image/jpeg"
+}
+
+// extractText concatenates all text parts from a Gemini response.
+func extractText(resp *genai.GenerateContentResponse) string {
+	var sb strings.Builder
+	for _, cand := range resp.Candidates {
+		if cand.Content == nil {
+			continue
+		}
+		for _, part := range cand.Content.Parts {
+			sb.WriteString(fmt.Sprintf("%v", part))
+		}
+	}
+	return sb.String()
+}
+
+// cleanJSON strips markdown code fences that Gemini sometimes adds.
+func cleanJSON(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "```json")
+	s = strings.TrimPrefix(s, "```")
+	s = strings.TrimSuffix(s, "```")
+	return strings.TrimSpace(s)
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
