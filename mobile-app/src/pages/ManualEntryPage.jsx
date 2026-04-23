@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CapacitorHttp } from '@capacitor/core';
+import { collection, getDocs } from "firebase/firestore";
+import { auth, db } from "./firebase-config";
 import { useDailyQuota } from "../hooks/useDailyQuota";
+import { learnIngredients } from "../services/productService";
 import "./main.css";
 import errorPlateImg from "../assets/plate.png";
 
@@ -18,6 +20,35 @@ export default function ManualEntryPage() {
   const [validationError, setValidationError] = useState("");
   const [serverError, setServerError] = useState(false);
   const [showDailyLimit, setShowDailyLimit] = useState(false);
+  const [allIngredientNames, setAllIngredientNames] = useState([]);
+  const [activeSuggestIndex, setActiveSuggestIndex] = useState(null);
+  const [suggestionsAbove, setSuggestionsAbove] = useState(false);
+  const inputRefs = useRef({});
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    const unsub = auth.onAuthStateChanged(async (user) => {
+      if (!user) return;
+      try {
+        const mealsSnap = await getDocs(
+          collection(db, "users", user.uid, "meals"),
+        );
+        const nameSet = new Set();
+        mealsSnap.docs.forEach((d) => {
+          const m = d.data();
+          (m.ingredients || []).forEach((ing) => {
+            if (ing?.name) nameSet.add(ing.name);
+          });
+        });
+        setAllIngredientNames(
+          [...nameSet].sort((a, b) => a.localeCompare(b))
+        );
+      } catch (e) {
+        console.warn("Failed to load ingredient suggestions", e);
+      }
+    });
+    return () => unsub();
+  }, []);
 
   const addIngredient = () => {
     setIngredients(prev => [...prev, { name: "", weight: "" }]);
@@ -29,6 +60,39 @@ export default function ManualEntryPage() {
 
   const updateIngredient = (index, field, value) => {
     setIngredients(prev => prev.map((ing, i) => i === index ? { ...ing, [field]: value } : ing));
+  };
+
+  const handleIngredientNameFocus = (index) => {
+    setActiveSuggestIndex(index);
+    const el = inputRefs.current[index];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setSuggestionsAbove(rect.bottom + 165 > window.innerHeight);
+    }
+  };
+
+  const handleIngredientNameChange = (index, value) => {
+    updateIngredient(index, "name", value);
+    setValidationError("");
+    const el = inputRefs.current[index];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setSuggestionsAbove(rect.bottom + 165 > window.innerHeight);
+    }
+  };
+
+  const pickSuggestion = (index, name) => {
+    updateIngredient(index, "name", name);
+    setActiveSuggestIndex(null);
+  };
+
+  const getSuggestions = (index) => {
+    const value = (ingredients[index]?.name || "").trim();
+    if (value.length === 0) return [];
+    const low = value.toLowerCase();
+    return allIngredientNames
+      .filter((n) => n.toLowerCase().includes(low) && n.toLowerCase() !== low)
+      .slice(0, 6);
   };
 
   const handleSubmit = async () => {
@@ -51,6 +115,11 @@ export default function ManualEntryPage() {
       grams: parseFloat(ing.weight),
     }));
     const textDescription = `${trimmedDish}: ${userIngredients.map(i => `${i.name} ${i.grams}g`).join(', ')}`;
+    const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
 
     try {
       const response = await fetch(`http://51.20.191.109:8010/api/analyze`, {
@@ -58,8 +127,9 @@ export default function ManualEntryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: textDescription,
-          language: localStorage.getItem("caloriesnap_lang") || "ru"
-        })
+          language: lang,
+        }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
@@ -72,14 +142,11 @@ export default function ManualEntryPage() {
 
         const aiIngredients = (data.ingredients || []).map(ing => ({
           name:     ing.name || "Unknown",
-          // Синхронізація ваги (перевіряємо всі варіанти)
           weight:   Number(ing.weight_g || ing.weight || ing.grams || 0),
-          // Синхронізація макросів (перевіряємо повні та короткі назви)
           calories: Number(ing.calories || ing.cal || 0),
           protein:  Number(ing.protein || ing.p || 0),
           fat:      Number(ing.fat || ing.f || 0),
           carbs:    Number(ing.carbs || ing.c || 0),
-          // Дублюємо ключі для сумісності з MainPage
           cal:      Number(ing.calories || ing.cal || 0),
           p:        Number(ing.protein || ing.p || 0),
           f:        Number(ing.fat || ing.f || 0),
@@ -98,16 +165,26 @@ export default function ManualEntryPage() {
           isNew:       true
         };
 
+        learnIngredients(aiIngredients, lang);
         incrementQuota();
         navigate("/main", { state: { newMeal: meal, direction: 'right' } });
       } else {
         setValidationError(t('server_error'));
       }
-    } catch {
-      setValidationError(t('server_error'));
+    } catch (e) {
+      if (e?.name !== 'AbortError') {
+        setValidationError(t('server_error'));
+      }
     } finally {
+      clearTimeout(timeoutId);
+      abortRef.current = null;
       setAnalyzing(false);
     }
+  };
+
+  const cancelAnalysis = () => {
+    if (abortRef.current) abortRef.current.abort();
+    setAnalyzing(false);
   };
 
   return (
@@ -140,31 +217,54 @@ export default function ManualEntryPage() {
 
         <div className="me-ingredients-section">
           <label className="me-field-label">{t('ingredients')}</label>
-          {ingredients.map((ing, i) => (
-            <div key={i} className="me-ingredient-row">
-              <input
-                className="me-text-input me-ing-name"
-                type="text"
-                placeholder={t('ingredient_name_label')}
-                value={ing.name}
-                onChange={e => { updateIngredient(i, 'name', e.target.value); setValidationError(""); }}
-              />
-              <input
-                className="me-text-input me-ing-grams"
-                type="number"
-                placeholder={t('ingredient_grams_label')}
-                value={ing.weight}
-                onChange={e => { updateIngredient(i, 'weight', e.target.value); setValidationError(""); }}
-              />
-              {ingredients.length > 1 && (
-                <button className="me-remove-btn" onClick={() => removeIngredient(i)}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-                  </svg>
-                </button>
-              )}
-            </div>
-          ))}
+          {ingredients.map((ing, i) => {
+            const suggestions = activeSuggestIndex === i ? getSuggestions(i) : [];
+            return (
+              <div key={i} className="me-ingredient-row">
+                <div className="ing-search-wrapper me-ing-name">
+                  <input
+                    ref={el => { inputRefs.current[i] = el; }}
+                    className="me-text-input"
+                    type="text"
+                    placeholder={t('ingredient_name_label')}
+                    value={ing.name}
+                    onFocus={() => handleIngredientNameFocus(i)}
+                    onBlur={() => setTimeout(() => {
+                      setActiveSuggestIndex(prev => (prev === i ? null : prev));
+                    }, 150)}
+                    onChange={e => handleIngredientNameChange(i, e.target.value)}
+                  />
+                  {suggestions.length > 0 && (
+                    <div className={`ing-search-suggestions${suggestionsAbove ? " above" : ""}`}>
+                      {suggestions.map((name) => (
+                        <div
+                          key={name}
+                          className="ing-suggestion-item"
+                          onMouseDown={(e) => { e.preventDefault(); pickSuggestion(i, name); }}
+                        >
+                          {name}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <input
+                  className="me-text-input me-ing-grams"
+                  type="number"
+                  placeholder={t('ingredient_grams_label')}
+                  value={ing.weight}
+                  onChange={e => { updateIngredient(i, 'weight', e.target.value); setValidationError(""); }}
+                />
+                {ingredients.length > 1 && (
+                  <button className="me-remove-btn" onClick={() => removeIngredient(i)}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                      <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                    </svg>
+                  </button>
+                )}
+              </div>
+            );
+          })}
           <button className="me-add-ingredient-btn" onClick={addIngredient}>
             + {t('add_ingredient')}
           </button>
@@ -187,6 +287,9 @@ export default function ManualEntryPage() {
         <div className="analyzing-overlay">
           <div className="loading-spinner"></div>
           <h2 className="analyzing-text">{t('analyzing')}</h2>
+          <button className="analyzing-cancel-btn" onClick={cancelAnalysis}>
+            {t('close')}
+          </button>
         </div>
       )}
 

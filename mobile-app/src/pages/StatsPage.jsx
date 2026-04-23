@@ -154,9 +154,12 @@ export default function StatsPage() {
       { calories: 0, proteins: 0, fats: 0, carbs: 0 },
     );
 
+    const sortedMeals = [...filteredMeals].sort(
+      (a, b) => new Date(b.date) - new Date(a.date),
+    );
     setPeriodStats(total);
-    setPeriodMeals(filteredMeals);
-    if (period === "day") fetchMealImages(filteredMeals);
+    setPeriodMeals(sortedMeals);
+    fetchMealImages(sortedMeals);
   };
 
   const generateCalendar = (mealsToProcess) => {
@@ -525,8 +528,7 @@ export default function StatsPage() {
             </div>
           </section>
 
-          {/* Список страв (Клікабельний для відкриття оверлею) */}
-          {period === "day" && periodMeals.length > 0 && (
+          {periodMeals.length > 0 && (
             <div className="meals-list">
               {periodMeals.map((meal, index) => (
                 <div

@@ -2,9 +2,14 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { auth, db } from "./firebase-config";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+
+const PENDING_VERIFIED_KEY = "caloriesnap_verified_uid";
 import { NativeBiometric, BiometryType } from "capacitor-native-biometric";
+import { useVerifyModal } from "../contexts/VerifyModalContext";
 import "./login.css";
+
+const API_BASE = "http://51.20.191.109:8010/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -13,7 +18,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [bioType, setBioType] = useState("fingerprint");
+  const [loginFailedOnce, setLoginFailedOnce] = useState(false);
+  const [resetState, setResetState] = useState(null); // null | "sending" | "sent" | "error"
   const navigate = useNavigate();
+  const { show: showVerifyModal } = useVerifyModal();
 
   useEffect(() => {
     NativeBiometric.isAvailable()
@@ -39,12 +47,49 @@ export default function LoginPage() {
       await NativeBiometric.setCredentials({
         username: lEmail, password: lPassword, server: "caloriesnap.app"
       });
+      // If a deep-link verification ran while the app was cold and couldn't
+      // write the flag (no auth at the time), the uid is sitting in
+      // localStorage. Apply it now while we are authenticated.
+      const pendingUid = localStorage.getItem(PENDING_VERIFIED_KEY);
+      if (pendingUid === userCredential.user.uid) {
+        try {
+          await setDoc(doc(db, "users", userCredential.user.uid), { emailVerified: true }, { merge: true });
+          localStorage.removeItem(PENDING_VERIFIED_KEY);
+        } catch { /* fall through; modal will appear if write failed */ }
+      }
       const userDoc = await getDoc(doc(db, "users", userCredential.user.uid));
-      navigate(userDoc.exists() && userDoc.data().profileCompleted ? "/main" : "/biometric");
+      const data = userDoc.exists() ? userDoc.data() : {};
+      if (data.emailVerified === false) {
+        showVerifyModal(lEmail, userCredential.user.uid);
+      } else {
+        navigate(data.profileCompleted ? "/main" : "/biometric");
+      }
     } catch {
       setError("Ошибка входа. Проверьте данные.");
+      setLoginFailedOnce(true);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setError("Введите email, чтобы получить ссылку на сброс пароля.");
+      return;
+    }
+    setResetState("sending");
+    setError("");
+    try {
+      const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+      const res = await fetch(`${API_BASE}/send-password-reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, language: lang }),
+      });
+      if (!res.ok) throw new Error("send_failed");
+      setResetState("sent");
+    } catch {
+      setResetState("error");
     }
   };
 
@@ -83,6 +128,32 @@ export default function LoginPage() {
           </div>
           {error && <p style={{color: 'red', textAlign: 'center', fontSize: '0.8rem'}}>{error}</p>}
           <button className="buttonPrimary" type="submit" disabled={loading}>{loading ? "Загрузка..." : "Войти"}</button>
+
+          {loginFailedOnce && (
+            <div style={{ textAlign: "center", marginTop: 8 }}>
+              {resetState === "sent" ? (
+                <p style={{ color: "#4ade80", fontSize: "0.8rem", margin: 0 }}>
+                  Если такой email зарегистрирован — ссылка на сброс отправлена.
+                </p>
+              ) : resetState === "error" ? (
+                <p style={{ color: "#ff6b6b", fontSize: "0.8rem", margin: 0 }}>
+                  Не удалось отправить. Попробуйте ещё раз.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={resetState === "sending"}
+                  style={{
+                    background: "none", border: "none", color: "#aad3ff",
+                    fontSize: "0.85rem", textDecoration: "underline", cursor: "pointer", padding: 6,
+                  }}
+                >
+                  {resetState === "sending" ? "Отправка…" : "Забыли пароль?"}
+                </button>
+              )}
+            </div>
+          )}
         </form>
 
         <div className="social-section">

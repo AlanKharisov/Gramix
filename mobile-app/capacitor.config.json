@@ -1,5 +1,5 @@
 {
-  "appId": "com.caloriesnap.app",
+  "appId": "com.foodcaloriesnap.app",
   "appName": "CalorieSnap",
   "webDir": "dist",
   "server": {
@@ -10,6 +10,10 @@
   "plugins": {
     "CapacitorHttp": {
       "enabled": false
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
     }
   }
 }

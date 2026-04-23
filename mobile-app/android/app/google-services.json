@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "732042817372",
+    "project_id": "photo-calorie-f1a13",
+    "storage_bucket": "photo-calorie-f1a13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:732042817372:android:eeb74d00730fdf1cf39b99",
+        "android_client_info": {
+          "package_name": "com.foodcaloriesnap.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "732042817372-qsctq9fm4ldd9u5qm4pqp0m9mqj27gcn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArsmqCp3zEzsj2ZBNda1gdlFIE4zTCEaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "732042817372-qsctq9fm4ldd9u5qm4pqp0m9mqj27gcn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/generative-ai-go/genai"
+	"github.com/joho/godotenv"
 	"google.golang.org/api/option"
 )
 
@@ -49,6 +51,10 @@ type AnalyzeRequest struct {
 }
 
 func main() {
+	_ = godotenv.Load()
+
+	initFirebase(context.Background())
+
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
@@ -133,7 +139,7 @@ func main() {
 		}
 
 		result := extractText(resp)
-		c.Data(http.StatusOK, "application/json", []byte(cleanJSON(result)))
+		c.Data(http.StatusOK, "application/json", []byte(withTotals(cleanJSON(result))))
 	})
 
 	// ── /api/analyze-label ────────────────────────────────────────────────────
@@ -189,6 +195,16 @@ func main() {
 		c.Data(http.StatusOK, "application/json", []byte(cleanJSON(result)))
 	})
 
+	// ── Email verification ──────────────────────────────────────────────────
+	r.POST("/api/send-verification", handleSendVerification)
+	r.POST("/api/verify-email", handleVerifyEmail)
+	r.GET("/verify", handleVerifyBridge)
+
+	// ── Password reset ──────────────────────────────────────────────────────
+	r.POST("/api/send-password-reset", handleSendPasswordReset)
+	r.POST("/api/reset-password", handleResetPassword)
+	r.GET("/reset", handleResetBridge)
+
 	fmt.Println("CalorieSnap backend running on :8010")
 	r.Run(":8010")
 }
@@ -242,4 +258,74 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// withTotals parses Gemini's JSON response and overwrites top-level calories,
+// protein, fat, carbs, weight with sums of the ingredients[] array. If the
+// response is not a recognisable dish object (e.g. {"error": "..."}), returns
+// it unchanged.
+func withTotals(raw string) string {
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(raw), &obj); err != nil {
+		return raw
+	}
+	if _, hasErr := obj["error"]; hasErr {
+		return raw
+	}
+	ings, ok := obj["ingredients"].([]any)
+	if !ok {
+		return raw
+	}
+	var cal, protein, fat, carbs, weight float64
+	for _, item := range ings {
+		ing, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		cal += num(ing["calories"], ing["cal"])
+		protein += num(ing["protein"], ing["p"])
+		fat += num(ing["fat"], ing["f"])
+		carbs += num(ing["carbs"], ing["c"])
+		weight += num(ing["weight_g"], ing["weight"], ing["grams"])
+	}
+	obj["calories"] = round1(cal)
+	obj["protein"] = round1(protein)
+	obj["fat"] = round1(fat)
+	obj["carbs"] = round1(carbs)
+	// Prefer the model's total_weight_g when present and non-zero; otherwise
+	// use the sum of ingredient weights.
+	if existing := num(obj["total_weight_g"]); existing > 0 {
+		obj["weight"] = round1(existing)
+	} else {
+		obj["weight"] = round1(weight)
+		obj["total_weight_g"] = round1(weight)
+	}
+	out, err := json.Marshal(obj)
+	if err != nil {
+		return raw
+	}
+	return string(out)
+}
+
+func num(candidates ...any) float64 {
+	for _, v := range candidates {
+		switch x := v.(type) {
+		case float64:
+			return x
+		case int:
+			return float64(x)
+		case int64:
+			return float64(x)
+		case string:
+			var f float64
+			if _, err := fmt.Sscanf(x, "%f", &f); err == nil {
+				return f
+			}
+		}
+	}
+	return 0
+}
+
+func round1(v float64) float64 {
+	return float64(int64(v*10+0.5)) / 10
 }

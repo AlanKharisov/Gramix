@@ -116,7 +116,7 @@ html, body, #root {
     overscroll-behavior-y: none;
     
     padding: 20px 15px !important; /* Відступи контенту від країв */
-    padding-bottom: 110px !important; /* Відступ під навігацію */
+    padding-bottom: 75px !important; /* Відступ під навігацію */
     
     display: flex;
     flex-direction: column;
@@ -140,8 +140,8 @@ html, body, #root {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: calc(70px + env(safe-area-inset-bottom, 0px)); 
-    background: var(--header-bg) !important; 
+    height: calc(47px + env(safe-area-inset-bottom, 0px));
+    background: var(--header-bg) !important;
     box-shadow: none !important;
     border-top: 1px solid #2c2c2e !important;
     display: flex;
@@ -149,6 +149,13 @@ html, body, #root {
     align-items: center;
     padding-bottom: env(safe-area-inset-bottom, 0px);
     z-index: 2000;
+}
+
+.main-bottom-nav .nav-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
 }
 
 /* ===== 5. КАРТКА НОРМИ ТА БЖУ ===== */
@@ -202,7 +209,7 @@ html, body, #root {
 /* ===== 7. ПЛАВАЮЧІ КНОПКИ КАМЕРИ ===== */
 .fab-container {
     position: fixed;
-    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(67px + env(safe-area-inset-bottom, 0px));
     right: 20px;
     display: flex;
     flex-direction: column;
@@ -401,6 +408,23 @@ html, body, #root {
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 15px) !important;
 }
 
+.combined-ingredients {
+    background: var(--card-bg, #1c1c1e);
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 16px;
+}
+.combined-ingredients-title {
+    color: var(--text-primary, #fff);
+    font-size: 1.05rem;
+    margin: 0 0 10px 0;
+}
+.edits-left-badge {
+    text-align: center;
+    color: #bbb;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+}
 .action-buttons-row { display: flex; flex-direction: row; gap: 12px; width: 100%; }
 .save-btn-large, .delete-meal-btn-v2 {
     flex: 1; height: 55px; border-radius: 12px; font-size: 1.1rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center;
@@ -427,6 +451,19 @@ html, body, #root {
 .loading-spinner {
     width: 60px; height: 60px; border: 5px solid rgba(221, 21, 16, 0.1); border-top: 5px solid var(--primary-red); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;
 }
+.analyzing-cancel-btn {
+    margin-top: 24px;
+    min-width: 140px;
+    height: 44px;
+    padding: 0 22px;
+    border: 1px solid #444;
+    border-radius: 12px;
+    background: #1c1c1e;
+    color: #ccc;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+.analyzing-cancel-btn:active { background: #2a2a2a; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
 
 /* ===== 10. ТАБЛИЦЯ ІСТОРІЇ ===== */

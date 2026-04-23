@@ -40,6 +40,8 @@ const en = {
   edit_ingredient: 'Edit Ingredient',
   delete_ingredient_confirm: 'Delete this ingredient?',
   apply: 'Apply',
+  edits_left: 'Edits left today: {{left}} of {{limit}}',
+  edit_limit_reached: 'Daily edit limit of {{limit}} reached. Come back tomorrow!',
   // Legal
   privacy_policy: 'Privacy Policy',
   privacy_policy_end: 'End of Privacy Policy',
@@ -57,6 +59,20 @@ const en = {
   delete_account: 'Delete Account',
   delete_account_confirm: 'Are you sure you want to delete your account? This action cannot be undone.',
   relogin_required: 'For security reasons, please sign out and sign in again before deleting your account.',
+  // Email verification
+  verify_email_title: 'Verify your email',
+  check_your_inbox: "We've sent a verification link to",
+  resend_email: 'Resend email',
+  i_verified: "I've verified",
+  verification_resent: 'Email sent! Check your inbox.',
+  verification_send_failed: 'Could not send verification email. Please try again.',
+  verification_not_yet: 'Email not verified yet. Please tap the link in the email.',
+  email_verified: 'Email verified!',
+  email_verified_desc: 'Your account is now active.',
+  verification_failed: 'Verification failed',
+  verification_failed_desc: 'The link is invalid or has expired. Please request a new one.',
+  back: 'Back',
+  resend_in: 'Send again in {{time}}',
 };
 
 const ru = {
@@ -98,6 +114,8 @@ const ru = {
   edit_ingredient: 'Редактировать ингредиент',
   delete_ingredient_confirm: 'Удалить ингредиент?',
   apply: 'Применить',
+  edits_left: 'Редактирований осталось: {{left}} из {{limit}}',
+  edit_limit_reached: 'Достигнут дневной лимит редактирований ({{limit}}). Возвращайтесь завтра!',
   // Legal
   privacy_policy: 'Политика конфиденциальности',
   privacy_policy_end: 'Конец политики конфиденциальности',
@@ -115,6 +133,20 @@ const ru = {
   delete_account: 'Удалить аккаунт',
   delete_account_confirm: 'Вы уверены, что хотите удалить аккаунт? Это действие нельзя отменить.',
   relogin_required: 'В целях безопасности выйдите из аккаунта и войдите снова перед удалением.',
+  // Email verification
+  verify_email_title: 'Подтвердите email',
+  check_your_inbox: 'Мы отправили ссылку для подтверждения на',
+  resend_email: 'Отправить ещё раз',
+  i_verified: 'Я подтвердил',
+  verification_resent: 'Письмо отправлено! Проверьте почту.',
+  verification_send_failed: 'Не удалось отправить письмо. Попробуйте ещё раз.',
+  verification_not_yet: 'Email ещё не подтверждён. Нажмите на ссылку в письме.',
+  email_verified: 'Email подтверждён!',
+  email_verified_desc: 'Ваш аккаунт активирован.',
+  verification_failed: 'Подтверждение не удалось',
+  verification_failed_desc: 'Ссылка недействительна или устарела. Запросите новую.',
+  back: 'Назад',
+  resend_in: 'Отправить ещё раз через {{time}}',
 };
 
 const uk = {
@@ -156,6 +188,8 @@ const uk = {
   edit_ingredient: 'Редагувати інгредієнт',
   delete_ingredient_confirm: 'Видалити інгредієнт?',
   apply: 'Застосувати',
+  edits_left: 'Редагувань залишилось: {{left}} з {{limit}}',
+  edit_limit_reached: 'Досягнуто денний ліміт редагувань ({{limit}}). Повертайтесь завтра!',
   // Legal
   privacy_policy: 'Політика конфіденційності',
   privacy_policy_end: 'Кінець політики конфіденційності',
@@ -173,6 +207,20 @@ const uk = {
   delete_account: 'Видалити акаунт',
   delete_account_confirm: 'Ви впевнені, що хочете видалити акаунт? Цю дію не можна скасувати.',
   relogin_required: 'З міркувань безпеки вийдіть з акаунту та увійдіть знову перед видаленням.',
+  // Email verification
+  verify_email_title: 'Підтвердіть email',
+  check_your_inbox: 'Ми надіслали посилання для підтвердження на',
+  resend_email: 'Надіслати ще раз',
+  i_verified: 'Я підтвердив',
+  verification_resent: 'Лист надіслано! Перевірте пошту.',
+  verification_send_failed: 'Не вдалося надіслати лист. Спробуйте ще раз.',
+  verification_not_yet: 'Email ще не підтверджено. Натисніть на посилання в листі.',
+  email_verified: 'Email підтверджено!',
+  email_verified_desc: 'Ваш акаунт активовано.',
+  verification_failed: 'Підтвердження не вдалося',
+  verification_failed_desc: 'Посилання недійсне або застаріло. Запросіть нове.',
+  back: 'Назад',
+  resend_in: 'Надіслати ще раз через {{time}}',
 };
 
 const de = {
@@ -214,6 +262,8 @@ const de = {
   edit_ingredient: 'Zutat bearbeiten',
   delete_ingredient_confirm: 'Zutat löschen?',
   apply: 'Anwenden',
+  edits_left: 'Verbleibende Bearbeitungen heute: {{left}} von {{limit}}',
+  edit_limit_reached: 'Tageslimit von {{limit}} Bearbeitungen erreicht. Kommen Sie morgen wieder!',
   // Legal
   privacy_policy: 'Datenschutzrichtlinie',
   privacy_policy_end: 'Ende der Datenschutzrichtlinie',
@@ -231,6 +281,20 @@ const de = {
   delete_account: 'Konto löschen',
   delete_account_confirm: 'Sind Sie sicher, dass Sie Ihr Konto löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.',
   relogin_required: 'Bitte melden Sie sich aus Sicherheitsgründen ab und erneut an, bevor Sie Ihr Konto löschen.',
+  // Email verification
+  verify_email_title: 'E-Mail bestätigen',
+  check_your_inbox: 'Wir haben einen Bestätigungslink gesendet an',
+  resend_email: 'Erneut senden',
+  i_verified: 'Ich habe bestätigt',
+  verification_resent: 'E-Mail gesendet! Prüfe deinen Posteingang.',
+  verification_send_failed: 'E-Mail konnte nicht gesendet werden. Bitte erneut versuchen.',
+  verification_not_yet: 'E-Mail noch nicht bestätigt. Tippe auf den Link in der E-Mail.',
+  email_verified: 'E-Mail bestätigt!',
+  email_verified_desc: 'Dein Konto ist jetzt aktiv.',
+  verification_failed: 'Bestätigung fehlgeschlagen',
+  verification_failed_desc: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.',
+  back: 'Zurück',
+  resend_in: 'Erneut senden in {{time}}',
 };
 
 const ja = {
@@ -272,6 +336,8 @@ const ja = {
   edit_ingredient: '食材を編集',
   delete_ingredient_confirm: '食材を削除しますか？',
   apply: '適用',
+  edits_left: '今日の編集残り: {{left}} / {{limit}}',
+  edit_limit_reached: '1日{{limit}}回の編集上限に達しました。明日またどうぞ！',
   // Legal
   privacy_policy: 'プライバシーポリシー',
   privacy_policy_end: 'プライバシーポリシー終了',
@@ -289,6 +355,20 @@ const ja = {
   delete_account: 'アカウントを削除',
   delete_account_confirm: 'アカウントを削除してもよろしいですか？この操作は元に戻せません。',
   relogin_required: 'セキュリティのため、アカウント削除前にサインアウトして再度サインインしてください。',
+  // Email verification
+  verify_email_title: 'メールを確認',
+  check_your_inbox: '確認用リンクを送信しました:',
+  resend_email: '再送信',
+  i_verified: '確認しました',
+  verification_resent: 'メールを送信しました。受信トレイを確認してください。',
+  verification_send_failed: 'メールを送信できませんでした。もう一度お試しください。',
+  verification_not_yet: 'まだ確認されていません。メール内のリンクをタップしてください。',
+  email_verified: 'メール確認済み！',
+  email_verified_desc: 'アカウントが有効になりました。',
+  verification_failed: '確認に失敗',
+  verification_failed_desc: 'リンクが無効または期限切れです。新しいリンクを請求してください。',
+  back: '戻る',
+  resend_in: '{{time}} 後に再送信',
 };
 
 const zh = {
@@ -330,6 +410,8 @@ const zh = {
   edit_ingredient: '编辑食材',
   delete_ingredient_confirm: '删除食材？',
   apply: '应用',
+  edits_left: '今日剩余编辑次数：{{left}} / {{limit}}',
+  edit_limit_reached: '已达到每日{{limit}}次编辑上限。明天再来！',
   // Legal
   privacy_policy: '隐私政策',
   privacy_policy_end: '隐私政策结束',
@@ -347,6 +429,20 @@ const zh = {
   delete_account: '删除账户',
   delete_account_confirm: '您确定要删除账户吗？此操作无法撤销。',
   relogin_required: '出于安全考虑，请在删除账户前退出并重新登录。',
+  // Email verification
+  verify_email_title: '验证邮箱',
+  check_your_inbox: '我们已将验证链接发送至',
+  resend_email: '重新发送',
+  i_verified: '我已验证',
+  verification_resent: '邮件已发送！请查收邮箱。',
+  verification_send_failed: '邮件发送失败，请重试。',
+  verification_not_yet: '邮箱尚未验证。请点击邮件中的链接。',
+  email_verified: '邮箱已验证！',
+  email_verified_desc: '您的账户已激活。',
+  verification_failed: '验证失败',
+  verification_failed_desc: '链接无效或已过期。请申请新链接。',
+  back: '返回',
+  resend_in: '{{time}} 后重新发送',
 };
 
 const pl = {
@@ -388,6 +484,8 @@ const pl = {
   edit_ingredient: 'Edytuj składnik',
   delete_ingredient_confirm: 'Usunąć składnik?',
   apply: 'Zastosuj',
+  edits_left: 'Pozostało edycji dzisiaj: {{left}} z {{limit}}',
+  edit_limit_reached: 'Osiągnięto dzienny limit {{limit}} edycji. Wróć jutro!',
   // Legal
   privacy_policy: 'Polityka prywatności',
   privacy_policy_end: 'Koniec polityki prywatności',
@@ -405,6 +503,20 @@ const pl = {
   delete_account: 'Usuń konto',
   delete_account_confirm: 'Czy na pewno chcesz usunąć konto? Tej akcji nie można cofnąć.',
   relogin_required: 'Ze względów bezpieczeństwa wyloguj się i zaloguj ponownie przed usunięciem konta.',
+  // Email verification
+  verify_email_title: 'Potwierdź e-mail',
+  check_your_inbox: 'Wysłaliśmy link weryfikacyjny na',
+  resend_email: 'Wyślij ponownie',
+  i_verified: 'Potwierdziłem',
+  verification_resent: 'Wiadomość wysłana! Sprawdź skrzynkę.',
+  verification_send_failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie.',
+  verification_not_yet: 'E-mail nie został jeszcze potwierdzony. Kliknij link w wiadomości.',
+  email_verified: 'E-mail potwierdzony!',
+  email_verified_desc: 'Twoje konto jest teraz aktywne.',
+  verification_failed: 'Potwierdzenie nieudane',
+  verification_failed_desc: 'Link jest nieprawidłowy lub wygasł. Poproś o nowy.',
+  back: 'Wstecz',
+  resend_in: 'Wyślij ponownie za {{time}}',
 };
 
 const es = {
@@ -446,6 +558,8 @@ const es = {
   edit_ingredient: 'Editar ingrediente',
   delete_ingredient_confirm: '¿Eliminar ingrediente?',
   apply: 'Aplicar',
+  edits_left: 'Ediciones restantes hoy: {{left}} de {{limit}}',
+  edit_limit_reached: 'Límite diario de {{limit}} ediciones alcanzado. ¡Vuelve mañana!',
   // Legal
   privacy_policy: 'Política de privacidad',
   privacy_policy_end: 'Fin de la política de privacidad',
@@ -463,6 +577,20 @@ const es = {
   delete_account: 'Eliminar cuenta',
   delete_account_confirm: '¿Estás seguro de que deseas eliminar tu cuenta? Esta acción no se puede deshacer.',
   relogin_required: 'Por seguridad, cierra sesión e inicia sesión nuevamente antes de eliminar tu cuenta.',
+  // Email verification
+  verify_email_title: 'Verifica tu correo',
+  check_your_inbox: 'Hemos enviado un enlace de verificación a',
+  resend_email: 'Reenviar correo',
+  i_verified: 'Ya verifiqué',
+  verification_resent: '¡Correo enviado! Revisa tu bandeja.',
+  verification_send_failed: 'No se pudo enviar el correo. Inténtalo de nuevo.',
+  verification_not_yet: 'El correo aún no se ha verificado. Toca el enlace del mensaje.',
+  email_verified: '¡Correo verificado!',
+  email_verified_desc: 'Tu cuenta ya está activa.',
+  verification_failed: 'Verificación fallida',
+  verification_failed_desc: 'El enlace no es válido o ha expirado. Solicita uno nuevo.',
+  back: 'Atrás',
+  resend_in: 'Enviar de nuevo en {{time}}',
 };
 
 i18n.use(initReactI18next).init({

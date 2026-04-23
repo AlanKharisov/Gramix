@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">CalorieSnap</string>
     <string name="title_activity_main">CalorieSnap</string>
-    <string name="package_name">com.caloriesnap.app</string>
-    <string name="custom_url_scheme">com.caloriesnap.app</string>
+    <string name="package_name">com.foodcaloriesnap.app</string>
+    <string name="custom_url_scheme">com.foodcaloriesnap.app</string>
 </resources>

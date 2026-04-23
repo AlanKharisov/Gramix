@@ -5,10 +5,13 @@ import { auth, db } from "./firebase-config";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithCredential,
 } from "firebase/auth";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
+import { useVerifyModal } from "../contexts/VerifyModalContext";
+import { startResendCooldown } from "../utils/verifyCooldown";
 import "./login.css";
 
 const LANGUAGES = [
@@ -45,6 +48,7 @@ export default function RegisterPage() {
   };
 
   const navigate = useNavigate();
+  const { show: showVerifyModal } = useVerifyModal();
 
   const validateLegal = () => {
     if (!policyAgreed) {
@@ -56,6 +60,19 @@ export default function RegisterPage() {
       return false;
     }
     return true;
+  };
+
+  const sendVerificationEmail = async (uid, userEmail) => {
+    try {
+      const res = await fetch("http://51.20.191.109:8010/api/send-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid, email: userEmail, language: selectedLang }),
+      });
+      if (res.ok) startResendCooldown(uid);
+    } catch (e) {
+      console.error("send-verification failed:", e);
+    }
   };
 
   const handleRegister = async (e) => {
@@ -70,10 +87,12 @@ export default function RegisterPage() {
         language: selectedLang,
         createdAt: new Date().toISOString(),
         profileCompleted: false,
+        emailVerified: false,
         privacyAcceptedAt: serverTimestamp(),
         isOver16: true,
       });
-      navigate("/biometric");
+      await sendVerificationEmail(cred.user.uid, email);
+      showVerifyModal(email, cred.user.uid);
     } catch {
       setError("Ошибка регистрации.");
     } finally {
@@ -83,14 +102,20 @@ export default function RegisterPage() {
 
   const handleGoogleAuth = async () => {
     if (!validateLegal()) return;
-    const provider = new GoogleAuthProvider();
     try {
-      const cred = await signInWithPopup(auth, provider);
+      const result = await FirebaseAuthentication.signInWithGoogle();
+      const idToken = result.credential?.idToken;
+      if (!idToken) throw new Error("no_id_token");
+      const cred = await signInWithCredential(
+        auth,
+        GoogleAuthProvider.credential(idToken)
+      );
       await setDoc(doc(db, "users", cred.user.uid), {
         email: cred.user.email,
         language: selectedLang,
         createdAt: new Date().toISOString(),
         profileCompleted: false,
+        emailVerified: true,
         privacyAcceptedAt: serverTimestamp(),
         isOver16: true,
       }, { merge: true });

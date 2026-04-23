@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { auth, db } from "./firebase-config";
 import { useSwipeNavigation } from "../hooks/useSwipeNavigation";
 import { useDailyQuota } from "../hooks/useDailyQuota";
+import { useEditQuota } from "../hooks/useEditQuota";
+import { learnIngredients, learnIngredient } from "../services/productService";
 import {
   collection,
   doc,
@@ -73,6 +75,9 @@ export default function MainPage() {
   const ingInputRef = React.useRef(null);
 
   const { canTakePhoto, incrementQuota, userLimit } = useDailyQuota();
+  const { canEdit, incrementEdit, editsLeft, editLimit } = useEditQuota();
+  const [showEditLimit, setShowEditLimit] = useState(false);
+  const analyzeAbortRef = React.useRef(null);
 
   const [dailyNorm, setDailyNorm] = useState({
     calories: 2000,
@@ -210,6 +215,9 @@ export default function MainPage() {
     incrementQuota();
     setAnalyzing(true);
     setShowResult(false);
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
     try {
       const compressed = await compressImage(rawBase64);
 
@@ -220,6 +228,7 @@ export default function MainPage() {
           image: compressed,
           language: localStorage.getItem("caloriesnap_lang") || "ru",
         }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
@@ -253,14 +262,25 @@ export default function MainPage() {
         setInputWeight(normalizedData.weight.toString());
         setInputName(normalizedData.name);
         setShowResult(true);
+        learnIngredients(
+          normalizedData.ingredients,
+          localStorage.getItem("caloriesnap_lang") || "ru",
+        );
       } else {
         setServerError(true);
       }
-    } catch {
-      setServerError(true);
+    } catch (e) {
+      if (e?.name !== "AbortError") setServerError(true);
     } finally {
+      clearTimeout(timeoutId);
+      analyzeAbortRef.current = null;
       setAnalyzing(false);
     }
+  };
+
+  const cancelAnalysis = () => {
+    if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
+    setAnalyzing(false);
   };
 
   const processText = async (textInput) => {
@@ -298,6 +318,10 @@ export default function MainPage() {
         setInputWeight(data.weight.toString());
         setInputName(data.name || t("new_dish"));
         setShowResult(true);
+        learnIngredients(
+          data.ingredients,
+          localStorage.getItem("caloriesnap_lang") || "ru",
+        );
       } else {
         setServerError(true);
       }
@@ -313,7 +337,13 @@ export default function MainPage() {
     if (!baseData || !baseData.weight) return;
     const targetWeight = parseFloat(newWeight);
     if (isNaN(targetWeight) || targetWeight <= 0) return;
+    if (Math.abs(targetWeight - (selectedMeal.weight || 0)) < 0.01) return;
+    if (!canEdit()) {
+      setShowEditLimit(true);
+      return;
+    }
     const factor = targetWeight / baseData.weight;
+    incrementEdit();
     setSelectedMeal((prev) => ({
       ...prev,
       weight: targetWeight,
@@ -342,6 +372,12 @@ export default function MainPage() {
   };
 
   const doRemoveIngredient = (indexToRemove) => {
+    if (!canEdit()) {
+      setConfirmDeleteIngIndex(null);
+      setShowEditLimit(true);
+      return;
+    }
+    incrementEdit();
     const removedIng = selectedMeal.ingredients[indexToRemove];
     const updatedIngredients = selectedMeal.ingredients.filter(
       (_, idx) => idx !== indexToRemove,
@@ -421,8 +457,68 @@ export default function MainPage() {
   const confirmIngredientRename = async () => {
     const ing = selectedMeal.ingredients[editingIngIndex];
     const editedWeight = parseFloat(editingIngKcal) || 0;
+    const oldName = (ing.name || "").trim();
+    const newName = editingIngName.trim();
+    const nameChanged = oldName.toLowerCase() !== newName.toLowerCase();
+
+    // Only grams changed (or nothing changed) → scale macros locally, no AI call, no edit quota.
+    if (!nameChanged) {
+      const oldWeight = Number(ing.weight) || 0;
+      const ratio = oldWeight > 0 ? editedWeight / oldWeight : 0;
+      const oldCal = ing.calories || ing.cal || 0;
+      const oldPro = ing.protein || ing.p || 0;
+      const oldFat = ing.fat || ing.f || 0;
+      const oldCarbs = ing.carbs || ing.c || 0;
+      const updatedIngredients = [...selectedMeal.ingredients];
+      updatedIngredients[editingIngIndex] = {
+        ...ing,
+        name: newName,
+        weight: editedWeight,
+        calories: oldCal * ratio,
+        cal: oldCal * ratio,
+        protein: oldPro * ratio,
+        p: oldPro * ratio,
+        fat: oldFat * ratio,
+        f: oldFat * ratio,
+        carbs: oldCarbs * ratio,
+        c: oldCarbs * ratio,
+      };
+      const newCals = updatedIngredients.reduce((s, i) => s + (i.calories || i.cal || 0), 0);
+      const newPro = updatedIngredients.reduce((s, i) => s + (i.protein || i.p || 0), 0);
+      const newFat = updatedIngredients.reduce((s, i) => s + (i.fat || i.f || 0), 0);
+      const newCarbs = updatedIngredients.reduce((s, i) => s + (i.carbs || i.c || 0), 0);
+      const newWeight = updatedIngredients.reduce((s, i) => s + (i.weight || 0), 0);
+      setSelectedMeal((prev) => ({
+        ...prev,
+        calories: newCals,
+        protein: newPro,
+        fat: newFat,
+        carbs: newCarbs,
+        weight: newWeight,
+        ingredients: updatedIngredients,
+        originalData: {
+          ...prev.originalData,
+          calories: newCals,
+          protein: newPro,
+          fat: newFat,
+          carbs: newCarbs,
+          weight: newWeight,
+          ingredients: updatedIngredients,
+        },
+      }));
+      setInputWeight(f(newWeight).toString());
+      setEditingIngIndex(null);
+      return;
+    }
+
+    if (!canEdit()) {
+      setEditingIngIndex(null);
+      setShowEditLimit(true);
+      return;
+    }
     const lang = localStorage.getItem("caloriesnap_lang") || "ru";
     setEditingIngLoading(true);
+    await incrementEdit();
     try {
       const response = await CapacitorHttp.post({
         url: `http://51.20.191.109:8010/api/analyze?t=${Date.now()}`,
@@ -447,6 +543,17 @@ export default function MainPage() {
           carbs: Number(data.carbs || 0),
           c: Number(data.carbs || 0),
         };
+        learnIngredient(
+          {
+            name: editingIngName,
+            weight: editedWeight,
+            calories: Number(data.calories || 0),
+            protein: Number(data.protein || 0),
+            fat: Number(data.fat || 0),
+            carbs: Number(data.carbs || 0),
+          },
+          lang,
+        );
         const newCals = updatedIngredients.reduce((s, i) => s + (i.calories || i.cal || 0), 0);
         const newPro = updatedIngredients.reduce((s, i) => s + (i.protein || i.p || 0), 0);
         const newFat = updatedIngredients.reduce((s, i) => s + (i.fat || i.f || 0), 0);
@@ -788,6 +895,9 @@ export default function MainPage() {
           <div className="analyzing-overlay">
             <div className="loading-spinner"></div>
             <h2 className="analyzing-text">{t("analyzing")}</h2>
+            <button className="analyzing-cancel-btn" onClick={cancelAnalysis}>
+              {t("close")}
+            </button>
           </div>
         )}
 
@@ -870,6 +980,42 @@ export default function MainPage() {
               <button
                 className="error-ok-btn"
                 onClick={() => setShowDailyLimit(false)}
+              >
+                {t("ok")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Edit limit reached modal ── */}
+        {showEditLimit && (
+          <div
+            className="analyzing-overlay"
+            style={{ zIndex: 4200 }}
+            onClick={() => setShowEditLimit(false)}
+          >
+            <div
+              className="error-modal-card"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="error-modal-logo">
+                <span style={{ color: "var(--text-primary)" }}>Calorie</span>
+                <span style={{ color: "#dd1510" }}>Snap</span>
+              </div>
+              <div className="error-circle-illustration">
+                <svg viewBox="0 0 96 96" width="96" height="96" fill="none">
+                  <circle cx="48" cy="48" r="46" stroke="#dd1510" strokeWidth="2.5" fill="#1c1c1e" />
+                  <text x="48" y="56" textAnchor="middle" fontSize="36" fill="#dd1510" fontWeight="bold">
+                    {editLimit}
+                  </text>
+                </svg>
+              </div>
+              <h3 className="error-modal-title">
+                {t("edit_limit_reached", { limit: editLimit })}
+              </h3>
+              <button
+                className="error-ok-btn"
+                onClick={() => setShowEditLimit(false)}
               >
                 {t("ok")}
               </button>
@@ -1037,6 +1183,9 @@ export default function MainPage() {
               </div>
 
               <div className="sheet-footer">
+                <div className="edits-left-badge">
+                  {t("edits_left", { left: editsLeft, limit: editLimit })}
+                </div>
                 <div className="action-buttons-row">
                   {!selectedMeal.isNew && (
                     <button className="delete-meal-btn-v2" onClick={deleteMeal}>
