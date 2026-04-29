@@ -205,6 +205,9 @@ func main() {
 	r.POST("/api/reset-password", handleResetPassword)
 	r.GET("/reset", handleResetBridge)
 
+	// ── Ingredient categorisation (Open Food Facts → Gemini) ────────────────
+	r.POST("/api/categorize", handleCategorize)
+
 	fmt.Println("CalorieSnap backend running on :8010")
 	r.Run(":8010")
 }

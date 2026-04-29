@@ -156,3 +156,80 @@
 .meal-item-row:last-child { border-bottom: none; }
 .meal-name { font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
 .meal-sub-calories { font-size: 0.9rem; color: var(--primary-red); font-weight: 700; }
+
+/* ===== Category breakdown ===== */
+.category-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.cat-section-title {
+    font-size: 1rem;
+    color: var(--text-gray);
+    font-weight: 600;
+    margin: 0 0 4px 4px;
+}
+.cat-row {
+    background: var(--card-bg);
+    border: 1px solid #2c2c2e;
+    border-radius: 16px;
+    overflow: hidden;
+}
+.cat-header {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    cursor: pointer;
+    font: inherit;
+}
+.cat-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cat-chevron {
+    display: inline-block;
+    transition: transform 0.15s ease;
+    color: var(--text-gray);
+    font-size: 1.2rem;
+    line-height: 1;
+}
+.cat-chevron.open { transform: rotate(90deg); }
+.cat-name { font-size: 1rem; font-weight: 700; }
+.cat-cals { font-size: 0.95rem; font-weight: 700; color: var(--primary-red); }
+.cat-body {
+    padding: 0 16px 14px 16px;
+    border-top: 1px solid #2c2c2e;
+}
+.cat-macros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--text-gray);
+    font-size: 0.85rem;
+    padding: 10px 0;
+}
+.cat-ing-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cat-ing-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #2a2a2a;
+    font-size: 0.9rem;
+}
+.cat-ing-item:last-child { border-bottom: 0; }
+.cat-ing-name { color: white; }
+.cat-ing-meta { color: var(--text-gray); font-size: 0.8rem; }

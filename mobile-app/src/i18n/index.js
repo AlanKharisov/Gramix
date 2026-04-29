@@ -73,6 +73,8 @@ const en = {
   verification_failed_desc: 'The link is invalid or has expired. Please request a new one.',
   back: 'Back',
   resend_in: 'Send again in {{time}}',
+  by_category: 'By category',
+  uncategorized: 'Other',
 };
 
 const ru = {
@@ -147,6 +149,8 @@ const ru = {
   verification_failed_desc: 'Ссылка недействительна или устарела. Запросите новую.',
   back: 'Назад',
   resend_in: 'Отправить ещё раз через {{time}}',
+  by_category: 'По категориям',
+  uncategorized: 'Прочее',
 };
 
 const uk = {
@@ -221,6 +225,8 @@ const uk = {
   verification_failed_desc: 'Посилання недійсне або застаріло. Запросіть нове.',
   back: 'Назад',
   resend_in: 'Надіслати ще раз через {{time}}',
+  by_category: 'За категоріями',
+  uncategorized: 'Інше',
 };
 
 const de = {
@@ -295,6 +301,8 @@ const de = {
   verification_failed_desc: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.',
   back: 'Zurück',
   resend_in: 'Erneut senden in {{time}}',
+  by_category: 'Nach Kategorie',
+  uncategorized: 'Sonstiges',
 };
 
 const ja = {
@@ -369,6 +377,8 @@ const ja = {
   verification_failed_desc: 'リンクが無効または期限切れです。新しいリンクを請求してください。',
   back: '戻る',
   resend_in: '{{time}} 後に再送信',
+  by_category: 'カテゴリ別',
+  uncategorized: 'その他',
 };
 
 const zh = {
@@ -443,6 +453,8 @@ const zh = {
   verification_failed_desc: '链接无效或已过期。请申请新链接。',
   back: '返回',
   resend_in: '{{time}} 后重新发送',
+  by_category: '按类别',
+  uncategorized: '其他',
 };
 
 const pl = {
@@ -517,6 +529,8 @@ const pl = {
   verification_failed_desc: 'Link jest nieprawidłowy lub wygasł. Poproś o nowy.',
   back: 'Wstecz',
   resend_in: 'Wyślij ponownie za {{time}}',
+  by_category: 'Według kategorii',
+  uncategorized: 'Inne',
 };
 
 const es = {
@@ -591,6 +605,8 @@ const es = {
   verification_failed_desc: 'El enlace no es válido o ha expirado. Solicita uno nuevo.',
   back: 'Atrás',
   resend_in: 'Enviar de nuevo en {{time}}',
+  by_category: 'Por categoría',
+  uncategorized: 'Otros',
 };
 
 i18n.use(initReactI18next).init({

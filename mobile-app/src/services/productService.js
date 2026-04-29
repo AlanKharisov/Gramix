@@ -23,7 +23,7 @@ const docIdFor = (name, lang) => {
 
 const productsCollection = (uid) => collection(db, "users", uid, "products");
 
-export async function learnIngredient(ing, lang) {
+export async function learnIngredient(ing, lang, taxonomy) {
   const uid = auth.currentUser?.uid;
   if (!uid) return;
 
@@ -44,7 +44,7 @@ export async function learnIngredient(ing, lang) {
     const ref = doc(productsCollection(uid), id);
     const snap = await getDoc(ref);
     if (snap.exists()) return;
-    await setDoc(ref, {
+    const payload = {
       name,
       normalizedName: normalizeName(name),
       language: lang || "ru",
@@ -58,15 +58,22 @@ export async function learnIngredient(ing, lang) {
       fatPerGram: f / weight,
       carbsPerGram: c / weight,
       createdAt: serverTimestamp(),
-    });
+    };
+    if (taxonomy?.ingredientKey) payload.ingredientKey = taxonomy.ingredientKey;
+    if (taxonomy?.categoryKey) payload.categoryKey = taxonomy.categoryKey;
+    await setDoc(ref, payload);
   } catch (e) {
     console.warn("learnIngredient failed", e);
   }
 }
 
-export async function learnIngredients(ingredients, lang) {
+export async function learnIngredients(ingredients, lang, taxonomies) {
   if (!Array.isArray(ingredients) || ingredients.length === 0) return;
-  await Promise.all(ingredients.map((ing) => learnIngredient(ing, lang)));
+  await Promise.all(
+    ingredients.map((ing, i) =>
+      learnIngredient(ing, lang, Array.isArray(taxonomies) ? taxonomies[i] : undefined)
+    )
+  );
 }
 
 export async function fetchLearnedProductNames() {

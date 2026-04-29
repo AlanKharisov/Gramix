@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { auth, db } from "./firebase-config";
@@ -14,7 +14,14 @@ import {
 } from "firebase/firestore";
 // ВАЖЛИВО: Використовуємо наш ідеальний єдиний файл стилів!
 import "./main.css";
+import "./stats.css";
 import errorPlateImg from "../assets/plate.png";
+import {
+  categorizeAndPatchMeal,
+  runCategoryMigrationOnce,
+  getCategoryName,
+  UNCATEGORIZED,
+} from "../services/categoryService";
 
 const PAGE_ORDER = ['/main', '/stats', '/history'];
 
@@ -75,6 +82,52 @@ export default function StatsPage() {
   const [inputWeight, setInputWeight] = useState("");
   const [inputName, setInputName] = useState("");
   const [mealImageSrc, setMealImageSrc] = useState(null);
+  const [expandedCats, setExpandedCats] = useState({});
+
+  const toggleCategory = (key) =>
+    setExpandedCats((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const categoryStats = useMemo(() => {
+    const buckets = new Map();
+    for (const meal of periodMeals) {
+      for (const ing of meal.ingredients || []) {
+        const key = ing?.categoryKey || UNCATEGORIZED;
+        if (!buckets.has(key)) {
+          buckets.set(key, {
+            categoryKey: key,
+            totalCalories: 0,
+            totalProtein: 0,
+            totalFat: 0,
+            totalCarbs: 0,
+            totalWeight: 0,
+            ingredients: [],
+          });
+        }
+        const b = buckets.get(key);
+        const cal = Number(ing.cal || ing.calories || 0);
+        const p = Number(ing.p || ing.protein || 0);
+        const fGr = Number(ing.f || ing.fat || 0);
+        const c = Number(ing.c || ing.carbs || 0);
+        const w = Number(ing.weight || 0);
+        b.totalCalories += cal;
+        b.totalProtein += p;
+        b.totalFat += fGr;
+        b.totalCarbs += c;
+        b.totalWeight += w;
+        b.ingredients.push({
+          name: ing.name || "",
+          weight: w,
+          calories: cal,
+          protein: p,
+          fat: fGr,
+          carbs: c,
+        });
+      }
+    }
+    return [...buckets.values()].sort(
+      (a, b) => b.totalCalories - a.totalCalories,
+    );
+  }, [periodMeals]);
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
@@ -117,7 +170,26 @@ export default function StatsPage() {
       const snapshot = await getDocs(
         collection(db, "users", user.uid, "meals"),
       );
-      setAllMeals(snapshot.docs.map((d) => ({ ...d.data(), id: d.id })));
+      const meals = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+      setAllMeals(meals);
+
+      // One-shot backfill of legacy meals (no categoryKey on ingredients).
+      // Runs at most once per user; gated by users/{uid}.categoryMigrationDone.
+      const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
+      runCategoryMigrationOnce(user.uid, lang)
+        .then(async (res) => {
+          if (res?.ran && res.updated > 0) {
+            try {
+              const reSnap = await getDocs(
+                collection(db, "users", user.uid, "meals"),
+              );
+              setAllMeals(reSnap.docs.map((d) => ({ ...d.data(), id: d.id })));
+            } catch (e) {
+              console.warn("post-migration refresh failed", e);
+            }
+          }
+        })
+        .catch((e) => console.warn("category migration failed", e));
     } catch (e) {
       console.error(e);
     } finally {
@@ -317,6 +389,8 @@ export default function StatsPage() {
             p: f(ing.p),
             f: f(ing.f),
             c: f(ing.c),
+            ...(ing.categoryKey ? { categoryKey: ing.categoryKey } : {}),
+            ...(ing.ingredientKey ? { ingredientKey: ing.ingredientKey } : {}),
           })) || [],
       };
 
@@ -332,6 +406,11 @@ export default function StatsPage() {
       }
 
       await batch.commit();
+      // Fire-and-forget: enrich saved meal with category/ingredient keys.
+      const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
+      categorizeAndPatchMeal(user.uid, mealId, mealData.ingredients, lang).catch(
+        (e) => console.warn("categorizeAndPatchMeal failed", e)
+      );
       await fetchUserData(user); // Перезавантажуємо дані, щоб змінити статистику
       setShowResult(false);
     } catch {
@@ -527,6 +606,60 @@ export default function StatsPage() {
               </div>
             </div>
           </section>
+
+          {categoryStats.length > 0 && (
+            <section className="category-breakdown">
+              <h2 className="cat-section-title">{t('by_category')}</h2>
+              {categoryStats.map((cat) => {
+                const isOpen = !!expandedCats[cat.categoryKey];
+                const displayName =
+                  cat.categoryKey === UNCATEGORIZED
+                    ? t('uncategorized')
+                    : getCategoryName(cat.categoryKey, i18n.language);
+                return (
+                  <div
+                    key={cat.categoryKey}
+                    className={`cat-row ${isOpen ? 'open' : ''}`}
+                  >
+                    <button
+                      className="cat-header"
+                      onClick={() => toggleCategory(cat.categoryKey)}
+                    >
+                      <div className="cat-header-left">
+                        <span className={`cat-chevron ${isOpen ? 'open' : ''}`}>›</span>
+                        <span className="cat-name">{displayName}</span>
+                      </div>
+                      <div className="cat-header-right">
+                        <span className="cat-cals">
+                          {f(cat.totalCalories)} {t('kcal')}
+                        </span>
+                      </div>
+                    </button>
+                    {isOpen && (
+                      <div className="cat-body">
+                        <div className="cat-macros">
+                          <span>{t('protein_short')}: {f(cat.totalProtein)}</span>
+                          <span>{t('fat_short')}: {f(cat.totalFat)}</span>
+                          <span>{t('carbs_short')}: {f(cat.totalCarbs)}</span>
+                          <span>{f(cat.totalWeight)} {t('grams_unit')}</span>
+                        </div>
+                        <ul className="cat-ing-list">
+                          {cat.ingredients.map((ing, i) => (
+                            <li key={i} className="cat-ing-item">
+                              <span className="cat-ing-name">{ing.name}</span>
+                              <span className="cat-ing-meta">
+                                {f(ing.weight)} {t('grams_unit')} · {f(ing.calories)} {t('kcal')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
 
           {periodMeals.length > 0 && (
             <div className="meals-list">

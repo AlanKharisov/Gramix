@@ -6,6 +6,7 @@ import { useSwipeNavigation } from "../hooks/useSwipeNavigation";
 import { useDailyQuota } from "../hooks/useDailyQuota";
 import { useEditQuota } from "../hooks/useEditQuota";
 import { learnIngredients, learnIngredient } from "../services/productService";
+import { categorizeAndPatchMeal } from "../services/categoryService";
 import {
   collection,
   doc,
@@ -338,12 +339,8 @@ export default function MainPage() {
     const targetWeight = parseFloat(newWeight);
     if (isNaN(targetWeight) || targetWeight <= 0) return;
     if (Math.abs(targetWeight - (selectedMeal.weight || 0)) < 0.01) return;
-    if (!canEdit()) {
-      setShowEditLimit(true);
-      return;
-    }
+    // Pure local scaling — no AI call, so it does not consume the edit quota.
     const factor = targetWeight / baseData.weight;
-    incrementEdit();
     setSelectedMeal((prev) => ({
       ...prev,
       weight: targetWeight,
@@ -613,6 +610,8 @@ export default function MainPage() {
             p: f(ing.protein || ing.p),
             f: f(ing.fat || ing.f),
             c: f(ing.carbs || ing.c),
+            ...(ing.categoryKey ? { categoryKey: ing.categoryKey } : {}),
+            ...(ing.ingredientKey ? { ingredientKey: ing.ingredientKey } : {}),
           })) || [],
       };
 
@@ -633,6 +632,11 @@ export default function MainPage() {
       if (imageToSave) {
         setMealImagesCache((prev) => ({ ...prev, [mealId]: imageToSave }));
       }
+      // Fire-and-forget: enrich saved meal with category/ingredient keys.
+      const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+      categorizeAndPatchMeal(user.uid, mealId, mealData.ingredients, lang).catch(
+        (e) => console.warn("categorizeAndPatchMeal failed", e)
+      );
       await fetchUserData(user);
       setShowResult(false);
     } catch {
