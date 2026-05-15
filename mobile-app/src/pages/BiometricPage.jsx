@@ -1,134 +1,207 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { auth, db } from "./firebase-config";
+import { db } from "./firebase-config";
 import { doc, setDoc } from "firebase/firestore";
-import "./biometric.css";
+import { appendNormHistory } from "../services/normHistory";
+import { getAccountId } from "../services/account";
+import "./main.css";
+import "./profile.css";
+
+const ACTIVITY_LEVELS = [
+  { key: "sedentary",   coef: 1.2,   labelKey: "activity_sedentary" },
+  { key: "light",       coef: 1.375, labelKey: "activity_light" },
+  { key: "moderate",    coef: 1.55,  labelKey: "activity_moderate" },
+  { key: "active",      coef: 1.725, labelKey: "activity_active" },
+  { key: "very_active", coef: 1.9,   labelKey: "activity_very_active" },
+];
 
 export default function BiometricPage() {
   const { t } = useTranslation();
-  const [gender, setGender] = useState("male");
-  const [age, setAge] = useState("");
-  const [height, setHeight] = useState("");
-  const [weight, setWeight] = useState("");
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const [data, setData] = useState({
+    gender: "male",
+    goal: "maintain",
+    activityLevel: "moderate",
+    age: "",
+    height: "",
+    weight: "",
+  });
+  const [loading, setLoading] = useState(false);
+
   const handleSave = async () => {
-    if (!age || !height || !weight) {
+    if (!data.age || !data.height || !data.weight) {
       alert(t("fill_fields_error"));
       return;
     }
     setLoading(true);
-
     try {
-      const user = auth.currentUser;
-      const w = parseFloat(weight);
-      const h = parseFloat(height);
-      const a = parseInt(age);
+      const w = parseFloat(data.weight);
+      const h = parseFloat(data.height);
+      const a = parseInt(data.age);
 
-      let bmr = (gender === "male")
+      let bmr = (data.gender === "male")
         ? (10 * w) + (6.25 * h) - (5 * a) + 5
         : (10 * w) + (6.25 * h) - (5 * a) - 161;
 
-      const tdee = Math.round(bmr * 1.55);
+      const coef = ACTIVITY_LEVELS.find((l) => l.key === data.activityLevel)?.coef ?? 1.55;
+      let tdee = Math.round(bmr * coef);
+      if (data.goal === "lose") tdee -= 500;
+      if (data.goal === "gain") tdee += 500;
 
       const dailyNorm = {
         calories: tdee,
         proteins: Math.round((tdee * 0.25) / 4),
         fats: Math.round((tdee * 0.25) / 9),
-        carbs: Math.round((tdee * 0.50) / 4)
+        carbs: Math.round((tdee * 0.50) / 4),
       };
 
-      await setDoc(doc(db, "users", user.uid), {
-        gender, age: a, height: h, weight: w,
-        dailyNorm, profileCompleted: true,
-        activityLevel: "moderate"
+      const accountId = await getAccountId();
+      await setDoc(doc(db, "users", accountId), {
+        gender: data.gender,
+        goal: data.goal,
+        activityLevel: data.activityLevel,
+        age: a,
+        height: h,
+        weight: w,
+        dailyNorm,
+        profileCompleted: true,
       }, { merge: true });
 
-      navigate("/main");
+      try { await appendNormHistory(accountId, dailyNorm, { goal: data.goal }); }
+      catch (err) { console.warn("appendNormHistory failed", err); }
+
+      navigate("/main", { replace: true });
     } catch (e) {
-      alert(t("save_error") + ": " + e.message);
+      alert(t("save_error") + ": " + (e?.message || ""));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="biometric-page">
-      <header className="biometric-header">
-        <div className="header-logo"><span className="red-part">Calorie</span>Snap</div>
-        <div className="header-avatar">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="black">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-          </svg>
-        </div>
-      </header>
+    <div className="profile-page">
+      <div className="profile-phone">
 
-      <div className="biometric-body">
-        <div className="biometric-main">
-          <div className="text-center">
-            <h1 className="main-title">{t("biometric_title")}</h1>
-            <p className="description">{t("biometric_desc")}</p>
+        <header className="main-header">
+          <div className="main-header-text"><span className="red-part"><span className="mechanical-g">G</span>ramix</span></div>
+        </header>
+
+        <div className="profile-scroll">
+
+          {/* Hero */}
+          <div className="profile-hero">
+            <div className="profile-hero-label">{t("biometric_title")}</div>
+            <div className="profile-hero-email">{t("biometric_desc")}</div>
           </div>
 
-          <div className="form-container">
-            <div className="input-block">
-              <label className="input-label">{t("gender")}</label>
-              <div className="gender-row">
+          {/* Параметры тела — tiles age / weight / height */}
+          <div className="profile-section-header">{t("section_body")}</div>
+          <div className="profile-tiles">
+            <label className="profile-tile">
+              <div className="profile-tile-label">{t("age")}</div>
+              <div className="profile-tile-row">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  className="profile-tile-input"
+                  value={data.age}
+                  onChange={e => setData({ ...data, age: e.target.value })}
+                />
+                <span className="profile-tile-unit">{t("unit_years")}</span>
+              </div>
+            </label>
+            <label className="profile-tile">
+              <div className="profile-tile-label">{t("weight")}</div>
+              <div className="profile-tile-row">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  className="profile-tile-input"
+                  value={data.weight}
+                  onChange={e => setData({ ...data, weight: e.target.value })}
+                />
+                <span className="profile-tile-unit">{t("unit_kg")}</span>
+              </div>
+            </label>
+            <label className="profile-tile">
+              <div className="profile-tile-label">{t("body_height")}</div>
+              <div className="profile-tile-row">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  className="profile-tile-input"
+                  value={data.height}
+                  onChange={e => setData({ ...data, height: e.target.value })}
+                />
+                <span className="profile-tile-unit">{t("unit_cm")}</span>
+              </div>
+            </label>
+          </div>
+
+          {/* О себе — gender + goal segmented controls */}
+          <div className="profile-section-header">{t("section_about")}</div>
+          <div className="profile-group">
+            <div className="profile-segrow">
+              <span className="profile-segrow-label">{t("gender")}</span>
+              <div className="profile-segctrl">
                 <button
-                  className={`gender-btn ${gender === "male" ? "active" : ""}`}
-                  onClick={() => setGender("male")}
+                  type="button"
+                  className={`profile-segbtn ${data.gender === "male" ? "is-active" : ""}`}
+                  onClick={() => setData({ ...data, gender: "male" })}
                 >{t("male")}</button>
                 <button
-                  className={`gender-btn ${gender === "female" ? "active" : ""}`}
-                  onClick={() => setGender("female")}
+                  type="button"
+                  className={`profile-segbtn ${data.gender === "female" ? "is-active" : ""}`}
+                  onClick={() => setData({ ...data, gender: "female" })}
                 >{t("female")}</button>
               </div>
             </div>
-
-            <div className="input-block">
-              <label className="input-label">{t("age")}</label>
-              <input
-                className="input-field"
-                type="number"
-                inputMode="numeric"
-                placeholder={t("age")}
-                value={age}
-                onChange={e => setAge(e.target.value)}
-              />
-            </div>
-
-            <div className="input-block">
-              <label className="input-label">{t("height_cm")}</label>
-              <input
-                className="input-field"
-                type="number"
-                inputMode="decimal"
-                placeholder="cm"
-                value={height}
-                onChange={e => setHeight(e.target.value)}
-              />
-            </div>
-
-            <div className="input-block">
-              <label className="input-label">{t("weight_kg")}</label>
-              <input
-                className="input-field"
-                type="number"
-                inputMode="decimal"
-                placeholder="kg"
-                value={weight}
-                onChange={e => setWeight(e.target.value)}
-              />
+            <div className="profile-segrow profile-segrow--last">
+              <span className="profile-segrow-label">{t("goal")}</span>
+              <div className="profile-segctrl">
+                <button
+                  type="button"
+                  className={`profile-segbtn ${data.goal === "lose" ? "is-active" : ""}`}
+                  onClick={() => setData({ ...data, goal: "lose" })}
+                >{t("goal_lose")}</button>
+                <button
+                  type="button"
+                  className={`profile-segbtn ${data.goal === "maintain" ? "is-active" : ""}`}
+                  onClick={() => setData({ ...data, goal: "maintain" })}
+                >{t("goal_maintain")}</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="biometric-footer">
-          <button className="save-btn" onClick={handleSave} disabled={loading}>
-            {loading ? t("saving") : t("save")}
-          </button>
+          {/* Уровень активности */}
+          <div className="profile-section-header">{t("activity_label")}</div>
+          <div className="profile-group profile-activity-group">
+            {ACTIVITY_LEVELS.map((lvl) => (
+              <button
+                key={lvl.key}
+                type="button"
+                className={`profile-row profile-activity-row ${data.activityLevel === lvl.key ? "is-active" : ""}`}
+                onClick={() => setData({ ...data, activityLevel: lvl.key })}
+              >
+                <span className="profile-row-label">{t(lvl.labelKey)}</span>
+                {data.activityLevel === lvl.key && (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Save */}
+          <div className="profile-save-wrap">
+            <button type="button" className="profile-save-btn" onClick={handleSave} disabled={loading}>
+              {loading ? t("saving") : t("save")}
+            </button>
+          </div>
+
         </div>
       </div>
     </div>

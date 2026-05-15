@@ -41,14 +41,36 @@ func initFirebase(ctx context.Context) {
 	log.Println("firebase admin ready")
 }
 
+// resolvePublicID maps a Firebase Auth UID to the 7-digit publicId used as the
+// Firestore document key under `users/{publicId}`. The mapping is written by
+// the client when an account is first migrated/registered.
+func resolvePublicID(ctx context.Context, firebaseUID string) (string, error) {
+	if fsClient == nil {
+		return "", fmt.Errorf("firestore_not_initialized")
+	}
+	snap, err := fsClient.Collection("firebase_uid_index").Doc(firebaseUID).Get(ctx)
+	if err != nil {
+		return "", err
+	}
+	publicID, _ := snap.Data()["publicId"].(string)
+	if publicID == "" {
+		return "", fmt.Errorf("publicId_missing")
+	}
+	return publicID, nil
+}
+
 func setEmailVerified(ctx context.Context, uid string) error {
 	if fsClient == nil {
 		return fmt.Errorf("firestore_not_initialized")
 	}
+	publicID, err := resolvePublicID(ctx, uid)
+	if err != nil {
+		return err
+	}
 	// Update (not Set+MergeAll) — fails if the user doc doesn't exist, so
 	// verification links for accounts that were deleted can't resurrect a
-	// phantom `users/{uid}` and trigger a garbled onUserCreate alert.
-	_, err := fsClient.Collection("users").Doc(uid).Update(ctx, []firestore.Update{
+	// phantom `users/{publicId}` and trigger a garbled onUserCreate alert.
+	_, err = fsClient.Collection("users").Doc(publicID).Update(ctx, []firestore.Update{
 		{Path: "emailVerified", Value: true},
 	})
 	return err
@@ -74,4 +96,33 @@ func updatePassword(ctx context.Context, uid, newPassword string) error {
 	params := (&fbauth.UserToUpdate{}).Password(newPassword)
 	_, err := authClient.UpdateUser(ctx, uid, params)
 	return err
+}
+
+// incrementUserCounter bumps a numeric field on users/{publicId} by 1,
+// resolving the publicId from a Firebase Auth UID. Best-effort: errors are
+// returned but most callers ignore them so a failed counter never breaks the
+// user-facing flow (sending an email, etc).
+func incrementUserCounter(ctx context.Context, firebaseUID, fieldPath string) error {
+	if fsClient == nil {
+		return fmt.Errorf("firestore_not_initialized")
+	}
+	publicID, err := resolvePublicID(ctx, firebaseUID)
+	if err != nil {
+		return err
+	}
+	_, err = fsClient.Collection("users").Doc(publicID).Update(ctx, []firestore.Update{
+		{Path: fieldPath, Value: firestore.Increment(1)},
+	})
+	return err
+}
+
+// incrementUserCounterByEmail looks up the Firebase Auth UID for an email and
+// then bumps the field. Lets the password-reset endpoint count emails even
+// though it never sees a uid directly.
+func incrementUserCounterByEmail(ctx context.Context, email, fieldPath string) error {
+	uid, err := lookupUIDByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	return incrementUserCounter(ctx, uid, fieldPath)
 }

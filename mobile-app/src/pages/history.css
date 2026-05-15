@@ -1,21 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700;900&display=swap');
+/* Geist font is loaded once in src/index.css */
 
 :root {
-  --primary-red: #dd1510;
-  --bg-dark: #121212;
-  --header-bg: #1c1c1e;
-  --card-bg: #2a2a2a;
-  --text-gray: #b3b3b3;
+  --primary-red: var(--brand-mint);
+  --bg-dark: var(--bg-base);
+  --header-bg: var(--surface-1);
+  --card-bg: var(--surface-1);
+  --text-gray: var(--text-dim);
 }
 
 body, html, #root {
     background-color: var(--bg-dark) !important;
-    color: white;
-    font-family: 'Source Sans Pro', sans-serif;
+    color: var(--text-primary);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
     height: 100vh;
     width: 100%;
-    overscroll-behavior-y: none; /* ВБИВАЄМО ЗАТЕМНЕННЯ (Glow effect) ОС Android */
+    overscroll-behavior-y: none;
 }
 
 /* Базовий контейнер для історії */
@@ -34,43 +34,54 @@ body, html, #root {
 .main-header {
   background-color: var(--header-bg) !important;
   display: flex;
-  justify-content: center; /* Центруємо логотип */
+  justify-content: center;
   align-items: center;
   padding: 10px 20px;
   height: 60px;
-  position: relative; /* Щоб кнопка профілю могла бути абсолютом справа */
+  position: relative;
   width: 100%;
   box-sizing: border-box;
-  border-bottom: 1px solid #2c2c2e;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .main-header-text {
-  font-size: 20px;
-  font-weight: 900;
-  color: #ffffff !important;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary) !important;
   display: flex;
   align-items: center;
+  letter-spacing: -0.4px;
 }
 
-.red-part { 
-  color: var(--primary-red) !important; 
-  margin-right: 2px; 
+.red-part {
+  color: var(--text-primary) !important;
+  margin-right: 2px;
+}
+.main-header-text > :not(.red-part) { color: var(--text-primary); }
+
+/* Mechanical word for Gramix — entire word */
+.red-part .mechanical-g,
+.main-header-text > :not(.red-part) {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  display: inline-block;
 }
 
 /* Кнопка профілю справа в шапці */
 .main-profile-btn {
   position: absolute;
   right: 20px;
-  width: 35px;
-  height: 35px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #2a2a2a;
+  background: var(--surface-2);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #444;
+  border: 1px solid var(--line-soft);
   cursor: pointer;
+  color: var(--text-primary);
 }
 
 .main-profile-btn img { 
@@ -88,36 +99,42 @@ body, html, #root {
 }
 
 /* Календар та вибір періоду */
-.period-selector { 
-  display: flex; 
-  gap: 10px; 
-  margin-bottom: 15px; 
+.period-selector {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 15px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 4px;
 }
 
 .period-selector button {
-  flex: 1; 
-  padding: 10px; 
-  border-radius: 12px; 
-  border: none; 
-  background: #1c1c1e; 
-  color: #666; 
-  font-weight: 700;
+  flex: 1;
+  padding: 9px 0;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 0.85rem;
   cursor: pointer;
-  transition: 0.3s;
+  transition: 0.18s;
+  font-family: inherit;
 }
 
-.period-selector button.active { 
-  background: var(--primary-red); 
-  color: white; 
+.period-selector button.active {
+  background: var(--brand-mint);
+  color: var(--bg-base);
 }
 
 /* --- КАЛЕНДАР --- */
 .calendar-card {
-  background: #1c1c1e;
-  border-radius: 20px;
-  padding: 15px;
+  background: var(--surface-1);
+  border-radius: 22px;
+  padding: 18px;
   margin-bottom: 15px;
-  border: 1px solid #333;
+  border: 1px solid var(--line-soft);
 }
 
 .calendar-nav {
@@ -129,19 +146,23 @@ body, html, #root {
 
 .calendar-nav h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1rem;
   text-transform: capitalize;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.2px;
 }
 
 .nav-btns button {
-  background: #2a2a2a;
-  border: none;
-  color: white;
-  padding: 5px 15px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  color: var(--text-primary);
+  padding: 5px 14px;
   border-radius: 8px;
-  margin-left: 10px;
-  font-weight: bold;
+  margin-left: 8px;
+  font-weight: 600;
   cursor: pointer;
+  font-family: inherit;
 }
 
 .calendar-grid {
@@ -152,9 +173,12 @@ body, html, #root {
 }
 
 .weekday {
-  font-size: 0.8rem;
-  color: #8e8e93;
+  font-size: 0.7rem;
+  color: var(--text-mute);
   margin-bottom: 5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .calendar-day {
@@ -166,41 +190,46 @@ body, html, #root {
   font-size: 0.9rem;
   cursor: pointer;
   transition: 0.2s;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.day-good { background: rgba(0, 255, 0, 0.1); color: #4caf50; }
-.day-over { background: rgba(221, 21, 16, 0.1); color: var(--primary-red); }
-.day-empty { color: #666; }
-.day-future { 
-    color: #777777; /* Зробили значно світлішим, щоб було видно на чорному */
-    cursor: default; 
+.day-good { background: oklch(0.78 0.14 165 / 0.12); color: var(--brand-mint); }
+.day-over { background: oklch(0.74 0.14 30 / 0.12); color: var(--brand-coral-deep); }
+.day-empty { color: var(--text-mute); }
+.day-future {
+    color: var(--text-mute);
+    opacity: 0.4;
+    cursor: default;
 }
-.calendar-day.selected { border: 2px solid white; font-weight: bold; }
+.calendar-day.selected { background: var(--brand-mint); color: var(--bg-base); border: none; }
 
 /* Таблиця Інгредієнтів */
 .ingredients-table-card {
-  background: #1c1c1e;
-  border-radius: 20px;
-  padding: 15px;
+  background: var(--surface-1);
+  border-radius: 22px;
+  padding: 18px;
   margin-top: 10px;
-  border: 1px solid #333;
+  border: 1px solid var(--line-soft);
 }
 
 .table-header {
   display: flex;
   justify-content: space-between;
   padding-bottom: 10px;
-  border-bottom: 1px solid #333;
-  font-size: 0.75rem;
-  color: #8e8e93;
-  font-weight: 700;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.72rem;
+  color: var(--text-mute);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .table-row {
   display: flex;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #2c2c2e;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 /* Останній рядок без лінії */
@@ -208,22 +237,24 @@ body, html, #root {
   border-bottom: none;
 }
 
-.ing-weight { 
-  width: 50px; 
-  color: #b3b3b3; 
-  font-weight: 700; 
-  font-size: 0.85rem; 
+.ing-weight {
+  width: 50px;
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.ing-name-wrap { 
-  flex: 1; 
-  color: #efefef; 
-  font-weight: 600; 
-  font-size: 0.95rem; 
-  padding: 0 10px; 
+.ing-name-wrap {
+  flex: 1;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 0 10px;
   white-space: normal;
   word-break: break-word;
-  line-height: 1.2;
+  line-height: 1.25;
+  letter-spacing: -0.1px;
 }
 
 /* Об'єднані класи метрик (Колонки БЖУ + Ккал) */
@@ -235,25 +266,26 @@ body, html, #root {
 }
 
 .col-metrics span, .ing-metrics span {
-  width: 32px; 
+  width: 32px;
   text-align: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-} 
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
-.m-cal { color: var(--primary-red); }
-.m-val { color: #8e8e93; }
+.m-cal { color: var(--brand-mint-deep); }
+.m-val { color: var(--text-dim); }
 
 .empty-msg {
   text-align: center;
   padding: 30px;
-  color: #666;
+  color: var(--text-mute);
   font-size: 0.95rem;
 }
 
 /* Універсальний монолітний фон для всіх екранів */
 .main-phone, .history-phone, .stats-phone, .profile-phone {
-    background-color: #121212 !important;
+    background-color: var(--bg-base) !important;
     min-height: 100vh;
     display: flex;
     flex-direction: column;

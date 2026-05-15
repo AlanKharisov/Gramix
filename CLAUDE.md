@@ -30,3 +30,7 @@ Do NOT modify vault files unless explicitly asked.
 ### 4. Goal-Driven Execution
 - Transform tasks into verifiable goals.
 - For multi-step tasks, state a brief plan before starting.
+
+## After every session
+After completing any task, update the relevant note in ~/DevVault/Projects/CalorieSnap/
+with what was done, what changed, and any new TODOs.

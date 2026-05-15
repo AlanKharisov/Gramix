@@ -231,6 +231,44 @@ export async function resolveCategory(name, langInput) {
   return null;
 }
 
+// Localized name for a saved ingredient. If the ingredient was tagged with an
+// ingredientKey by the categoriser, look it up in the catalog for the user's
+// current language; otherwise fall back to the stored free-form name.
+export function getIngredientName(ing, langInput) {
+  if (!ing) return "";
+  const lang = pickLang(langInput);
+  if (ing.ingredientKey) {
+    const idx = buildIndex();
+    const catalogIng = idx.ingredientByKey.get(ing.ingredientKey);
+    if (catalogIng) {
+      if (catalogIng.names) return catalogIng.names[lang] || catalogIng.names.en || ing.name || "";
+      const flat = catalogIng[`name_${lang}`] || catalogIng.name_en;
+      if (flat) return flat;
+    }
+  }
+  return ing.name || "";
+}
+
+// Best-effort dish-name localization. Many "dishes" are really a single
+// ingredient (user typed "Курица"); if the name matches a catalog ingredient
+// in any language, return the localized name. Otherwise return as-is.
+export function getDishName(name, langInput) {
+  if (!name) return "";
+  const lang = pickLang(langInput);
+  const norm = normalizeIngredientName(name);
+  if (!norm) return name;
+  const idx = buildIndex();
+  for (const tryLang of SUPPORTED_LANGS) {
+    const key = idx.exactByLang[tryLang]?.get(norm);
+    if (!key) continue;
+    const catalogIng = idx.ingredientByKey.get(key);
+    if (catalogIng?.names) {
+      return catalogIng.names[lang] || catalogIng.names.en || name;
+    }
+  }
+  return name;
+}
+
 export function getCategoryName(categoryKey, langInput) {
   const lang = pickLang(langInput);
   const idx = buildIndex();

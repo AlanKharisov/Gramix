@@ -1,6 +1,6 @@
 {
   "appId": "com.foodcaloriesnap.app",
-  "appName": "CalorieSnap",
+  "appName": "Gramix",
   "webDir": "dist",
   "server": {
     "cleartext": true,

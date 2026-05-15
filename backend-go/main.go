@@ -208,7 +208,10 @@ func main() {
 	// ── Ingredient categorisation (Open Food Facts → Gemini) ────────────────
 	r.POST("/api/categorize", handleCategorize)
 
-	fmt.Println("CalorieSnap backend running on :8010")
+	// ── Subscription welcome email (called by RevenueCat webhook bridge) ────
+	r.POST("/api/subscription/welcome", handleSubscriptionWelcome)
+
+	fmt.Println("Gramix backend running on :8010")
 	r.Run(":8010")
 }
 

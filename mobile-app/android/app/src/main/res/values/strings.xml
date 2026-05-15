@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">CalorieSnap</string>
-    <string name="title_activity_main">CalorieSnap</string>
+    <string name="app_name">Gramix</string>
+    <string name="title_activity_main">Gramix</string>
     <string name="package_name">com.foodcaloriesnap.app</string>
     <string name="custom_url_scheme">com.foodcaloriesnap.app</string>
 </resources>

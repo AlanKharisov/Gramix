@@ -10,15 +10,13 @@ type emailTemplate struct {
 
 const htmlShell = `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#111;color:#fff;">
-    <div style="max-width:480px;margin:0 auto;background:#1c1c1e;border-radius:16px;padding:32px;text-align:center;">
-      <div style="font-size:24px;font-weight:700;margin-bottom:8px;">
-        <span style="color:#dd1510;">Calorie</span><span>Snap</span>
-      </div>
-      <h2 style="color:#fff;font-weight:500;margin:16px 0 12px 0;font-size:20px;">{{TITLE}}</h2>
-      <p style="color:#bbb;line-height:1.5;margin:0 0 24px 0;font-size:15px;">{{BODY}}</p>
-      <a href="{{LINK}}" style="display:inline-block;padding:14px 32px;background:#dd1510;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:15px;">{{CTA}}</a>
-      <p style="color:#666;font-size:12px;margin-top:28px;line-height:1.5;">{{FOOTER}}</p>
+  <body style="margin:0;padding:24px;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0E1410;color:#ECF1ED;">
+    <div style="max-width:480px;margin:0 auto;background:#1F2823;border-radius:16px;padding:32px;text-align:center;border:1px solid rgba(255,255,255,0.07);">
+      <div style="font-size:24px;font-weight:700;margin-bottom:8px;color:#ECF1ED;letter-spacing:0.5px;">Gramix</div>
+      <h2 style="color:#ECF1ED;font-weight:500;margin:16px 0 12px 0;font-size:20px;">{{TITLE}}</h2>
+      <p style="color:#8C9690;line-height:1.5;margin:0 0 24px 0;font-size:15px;">{{BODY}}</p>
+      <a href="{{LINK}}" style="display:inline-block;padding:14px 32px;background:#5DDFB1;color:#0E1410;text-decoration:none;border-radius:8px;font-weight:600;font-size:15px;">{{CTA}}</a>
+      <p style="color:#5C6660;font-size:12px;margin-top:28px;line-height:1.5;">{{FOOTER}}</p>
     </div>
   </body>
 </html>`
@@ -34,120 +32,120 @@ func buildHTML(title, body, cta, footer string) string {
 
 var emailTemplates = map[string]emailTemplate{
 	"en": {
-		Subject: "Confirm your CalorieSnap account",
+		Subject: "Confirm your Gramix account",
 		HTML: buildHTML(
 			"Confirm your account",
-			"Tap the button below to verify your email address and finish setting up your CalorieSnap account.",
+			"Tap the button below to verify your email address and finish setting up your Gramix account.",
 			"Confirm email",
-			"If you didn't create a CalorieSnap account, you can safely ignore this email. The link expires in 24 hours.",
+			"If you didn't create a Gramix account, you can safely ignore this email. The link expires in 24 hours.",
 		),
-		Text: "Confirm your CalorieSnap account by opening this link: {{LINK}}\n\nThe link expires in 24 hours. If you didn't create an account, ignore this email.",
+		Text: "Confirm your Gramix account by opening this link: {{LINK}}\n\nThe link expires in 24 hours. If you didn't create an account, ignore this email.",
 	},
 	"ru": {
-		Subject: "Подтвердите аккаунт CalorieSnap",
+		Subject: "Подтвердите аккаунт Gramix",
 		HTML: buildHTML(
 			"Подтвердите аккаунт",
-			"Нажмите на кнопку ниже, чтобы подтвердить email и завершить регистрацию в CalorieSnap.",
+			"Нажмите на кнопку ниже, чтобы подтвердить email и завершить регистрацию в Gramix.",
 			"Подтвердить email",
-			"Если вы не регистрировались в CalorieSnap — просто проигнорируйте это письмо. Ссылка действительна 24 часа.",
+			"Если вы не регистрировались в Gramix — просто проигнорируйте это письмо. Ссылка действительна 24 часа.",
 		),
-		Text: "Подтвердите аккаунт CalorieSnap, открыв ссылку: {{LINK}}\n\nСсылка действует 24 часа. Если вы не регистрировались — проигнорируйте письмо.",
+		Text: "Подтвердите аккаунт Gramix, открыв ссылку: {{LINK}}\n\nСсылка действует 24 часа. Если вы не регистрировались — проигнорируйте письмо.",
 	},
 	"uk": {
-		Subject: "Підтвердіть акаунт CalorieSnap",
+		Subject: "Підтвердіть акаунт Gramix",
 		HTML: buildHTML(
 			"Підтвердіть акаунт",
-			"Натисніть на кнопку нижче, щоб підтвердити email і завершити реєстрацію в CalorieSnap.",
+			"Натисніть на кнопку нижче, щоб підтвердити email і завершити реєстрацію в Gramix.",
 			"Підтвердити email",
-			"Якщо ви не реєструвалися в CalorieSnap — просто проігноруйте цей лист. Посилання дійсне 24 години.",
+			"Якщо ви не реєструвалися в Gramix — просто проігноруйте цей лист. Посилання дійсне 24 години.",
 		),
-		Text: "Підтвердіть акаунт CalorieSnap, відкривши посилання: {{LINK}}\n\nПосилання дійсне 24 години. Якщо ви не реєструвалися — проігноруйте лист.",
+		Text: "Підтвердіть акаунт Gramix, відкривши посилання: {{LINK}}\n\nПосилання дійсне 24 години. Якщо ви не реєструвалися — проігноруйте лист.",
 	},
 	"de": {
-		Subject: "Bestätige dein CalorieSnap-Konto",
+		Subject: "Bestätige dein Gramix-Konto",
 		HTML: buildHTML(
 			"Konto bestätigen",
-			"Klicke auf die Schaltfläche, um deine E-Mail-Adresse zu bestätigen und die Einrichtung von CalorieSnap abzuschließen.",
+			"Klicke auf die Schaltfläche, um deine E-Mail-Adresse zu bestätigen und die Einrichtung von Gramix abzuschließen.",
 			"E-Mail bestätigen",
-			"Wenn du kein Konto bei CalorieSnap erstellt hast, kannst du diese Mail ignorieren. Der Link läuft in 24 Stunden ab.",
+			"Wenn du kein Konto bei Gramix erstellt hast, kannst du diese Mail ignorieren. Der Link läuft in 24 Stunden ab.",
 		),
-		Text: "Bestätige dein CalorieSnap-Konto über diesen Link: {{LINK}}\n\nDer Link läuft in 24 Stunden ab.",
+		Text: "Bestätige dein Gramix-Konto über diesen Link: {{LINK}}\n\nDer Link läuft in 24 Stunden ab.",
 	},
 	"ja": {
-		Subject: "CalorieSnap アカウントを確認してください",
+		Subject: "Gramix アカウントを確認してください",
 		HTML: buildHTML(
 			"アカウントを確認",
-			"以下のボタンをタップして、メールアドレスの確認と CalorieSnap の登録を完了してください。",
+			"以下のボタンをタップして、メールアドレスの確認と Gramix の登録を完了してください。",
 			"メールを確認する",
-			"CalorieSnap に登録した覚えがない場合は、このメールを無視してください。リンクは24時間で無効になります。",
+			"Gramix に登録した覚えがない場合は、このメールを無視してください。リンクは24時間で無効になります。",
 		),
-		Text: "このリンクを開いて CalorieSnap アカウントを確認してください: {{LINK}}\n\nリンクは24時間で無効になります。",
+		Text: "このリンクを開いて Gramix アカウントを確認してください: {{LINK}}\n\nリンクは24時間で無効になります。",
 	},
 	"zh": {
-		Subject: "确认你的 CalorieSnap 账户",
+		Subject: "确认你的 Gramix 账户",
 		HTML: buildHTML(
 			"确认账户",
-			"点击下方按钮验证邮箱地址，完成 CalorieSnap 账户的创建。",
+			"点击下方按钮验证邮箱地址，完成 Gramix 账户的创建。",
 			"确认邮箱",
-			"如果你没有注册 CalorieSnap，请忽略此邮件。链接 24 小时内有效。",
+			"如果你没有注册 Gramix，请忽略此邮件。链接 24 小时内有效。",
 		),
-		Text: "打开此链接确认你的 CalorieSnap 账户: {{LINK}}\n\n链接 24 小时内有效。",
+		Text: "打开此链接确认你的 Gramix 账户: {{LINK}}\n\n链接 24 小时内有效。",
 	},
 	"pl": {
-		Subject: "Potwierdź konto CalorieSnap",
+		Subject: "Potwierdź konto Gramix",
 		HTML: buildHTML(
 			"Potwierdź konto",
-			"Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć tworzenie konta CalorieSnap.",
+			"Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć tworzenie konta Gramix.",
 			"Potwierdź e-mail",
-			"Jeśli to nie Ty zakładałeś konto w CalorieSnap — po prostu zignoruj tę wiadomość. Link jest ważny 24 godziny.",
+			"Jeśli to nie Ty zakładałeś konto w Gramix — po prostu zignoruj tę wiadomość. Link jest ważny 24 godziny.",
 		),
-		Text: "Potwierdź konto CalorieSnap, otwierając ten link: {{LINK}}\n\nLink jest ważny 24 godziny.",
+		Text: "Potwierdź konto Gramix, otwierając ten link: {{LINK}}\n\nLink jest ważny 24 godziny.",
 	},
 	"es": {
-		Subject: "Confirma tu cuenta de CalorieSnap",
+		Subject: "Confirma tu cuenta de Gramix",
 		HTML: buildHTML(
 			"Confirma tu cuenta",
-			"Toca el botón para verificar tu correo y terminar de crear tu cuenta de CalorieSnap.",
+			"Toca el botón para verificar tu correo y terminar de crear tu cuenta de Gramix.",
 			"Confirmar correo",
-			"Si no creaste una cuenta en CalorieSnap, ignora este mensaje. El enlace caduca en 24 horas.",
+			"Si no creaste una cuenta en Gramix, ignora este mensaje. El enlace caduca en 24 horas.",
 		),
-		Text: "Confirma tu cuenta de CalorieSnap abriendo este enlace: {{LINK}}\n\nEl enlace caduca en 24 horas.",
+		Text: "Confirma tu cuenta de Gramix abriendo este enlace: {{LINK}}\n\nEl enlace caduca en 24 horas.",
 	},
 }
 
 var resetTemplates = map[string]emailTemplate{
 	"en": {
-		Subject: "Reset your CalorieSnap password",
+		Subject: "Reset your Gramix password",
 		HTML: buildHTML(
 			"Reset your password",
 			"Tap the button below to choose a new password. The link is valid for 1 hour.",
 			"Reset password",
 			"If you didn't request a password reset, you can safely ignore this email.",
 		),
-		Text: "Reset your CalorieSnap password: {{LINK}}\n\nThe link expires in 1 hour. If you didn't request this, ignore this email.",
+		Text: "Reset your Gramix password: {{LINK}}\n\nThe link expires in 1 hour. If you didn't request this, ignore this email.",
 	},
 	"ru": {
-		Subject: "Сброс пароля CalorieSnap",
+		Subject: "Сброс пароля Gramix",
 		HTML: buildHTML(
 			"Сброс пароля",
 			"Нажмите на кнопку ниже, чтобы выбрать новый пароль. Ссылка действительна 1 час.",
 			"Сбросить пароль",
 			"Если вы не запрашивали сброс пароля — просто проигнорируйте это письмо.",
 		),
-		Text: "Сбросьте пароль CalorieSnap: {{LINK}}\n\nСсылка действует 1 час. Если это не вы — проигнорируйте письмо.",
+		Text: "Сбросьте пароль Gramix: {{LINK}}\n\nСсылка действует 1 час. Если это не вы — проигнорируйте письмо.",
 	},
 	"uk": {
-		Subject: "Скидання пароля CalorieSnap",
+		Subject: "Скидання пароля Gramix",
 		HTML: buildHTML(
 			"Скидання пароля",
 			"Натисніть кнопку нижче, щоб обрати новий пароль. Посилання дійсне 1 годину.",
 			"Скинути пароль",
 			"Якщо ви не запитували скидання пароля — просто проігноруйте цей лист.",
 		),
-		Text: "Скидання пароля CalorieSnap: {{LINK}}\n\nПосилання дійсне 1 годину.",
+		Text: "Скидання пароля Gramix: {{LINK}}\n\nПосилання дійсне 1 годину.",
 	},
 	"de": {
-		Subject: "Passwort für CalorieSnap zurücksetzen",
+		Subject: "Passwort für Gramix zurücksetzen",
 		HTML: buildHTML(
 			"Passwort zurücksetzen",
 			"Klicke auf die Schaltfläche, um ein neues Passwort zu wählen. Der Link ist 1 Stunde lang gültig.",
@@ -157,7 +155,7 @@ var resetTemplates = map[string]emailTemplate{
 		Text: "Passwort zurücksetzen: {{LINK}}\n\nDer Link läuft in 1 Stunde ab.",
 	},
 	"ja": {
-		Subject: "CalorieSnap パスワードのリセット",
+		Subject: "Gramix パスワードのリセット",
 		HTML: buildHTML(
 			"パスワードをリセット",
 			"下のボタンから新しいパスワードを設定してください。リンクは1時間有効です。",
@@ -167,7 +165,7 @@ var resetTemplates = map[string]emailTemplate{
 		Text: "パスワードをリセット: {{LINK}}\n\nリンクは1時間で無効になります。",
 	},
 	"zh": {
-		Subject: "重置 CalorieSnap 密码",
+		Subject: "重置 Gramix 密码",
 		HTML: buildHTML(
 			"重置密码",
 			"点击下方按钮设置新密码。链接 1 小时内有效。",
@@ -177,23 +175,23 @@ var resetTemplates = map[string]emailTemplate{
 		Text: "重置密码: {{LINK}}\n\n链接 1 小时内有效。",
 	},
 	"pl": {
-		Subject: "Resetowanie hasła CalorieSnap",
+		Subject: "Resetowanie hasła Gramix",
 		HTML: buildHTML(
 			"Zresetuj hasło",
 			"Kliknij przycisk poniżej, aby ustawić nowe hasło. Link jest ważny 1 godzinę.",
 			"Zresetuj hasło",
 			"Jeśli nie prosiłeś o reset, zignoruj tę wiadomość.",
 		),
-		Text: "Zresetuj hasło CalorieSnap: {{LINK}}\n\nLink jest ważny 1 godzinę.",
+		Text: "Zresetuj hasło Gramix: {{LINK}}\n\nLink jest ważny 1 godzinę.",
 	},
 	"es": {
-		Subject: "Restablecer la contraseña de CalorieSnap",
+		Subject: "Restablecer la contraseña de Gramix",
 		HTML: buildHTML(
 			"Restablece tu contraseña",
 			"Toca el botón para elegir una nueva contraseña. El enlace caduca en 1 hora.",
 			"Restablecer contraseña",
 			"Si no pediste restablecer la contraseña, ignora este mensaje.",
 		),
-		Text: "Restablece tu contraseña de CalorieSnap: {{LINK}}\n\nEl enlace caduca en 1 hora.",
+		Text: "Restablece tu contraseña de Gramix: {{LINK}}\n\nEl enlace caduca en 1 hora.",
 	},
 }

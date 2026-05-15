@@ -63,3 +63,7 @@ src/
 - `processText` references `data.weight.toString()` without a guard; if Gemini returns no weight, the call crashes. Pre-existing.
 - `firebase-config.js` ships API keys in plaintext (standard for Firebase web SDK; enforce access via Firestore rules, not key secrecy).
 - `dist/assets/index-*.js` is ~800 kB; Vite warns. Code-split if bundle size becomes a problem.
+
+## After every session
+After completing any task, update the relevant note in ~/DevVault/Projects/CalorieSnap/
+with what was done, what changed, and any new TODOs.

@@ -5,7 +5,7 @@ import { auth, db } from "./firebase-config";
 import { useSwipeNavigation } from "../hooks/useSwipeNavigation";
 import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import "./main.css"; // ВАЖЛИВО: Використовуємо наш єдиний ідеальний CSS
-import errorPlateImg from "../assets/plate.png";
+import errorPlateImg from "../assets/gramix.png";
 
 const PAGE_ORDER = ['/main', '/stats', '/history'];
 
@@ -34,10 +34,11 @@ export default function HistoryPage() {
   const [dayMeals, setDayMeals] = useState([]);
   const [dayImagesCache, setDayImagesCache] = useState({});
   const [fullscreenImage, setFullscreenImage] = useState(null);
+  const [fullscreenImgHeight, setFullscreenImgHeight] = useState(0);
 
   const { t, i18n } = useTranslation();
   const f = (num) => Math.round(Number(num || 0) * 10) / 10;
-  const getIconColor = (path) => location.pathname === path ? "#dd1510" : "#666";
+  const getIconColor = (path) => location.pathname === path ? "var(--brand-mint)" : "var(--text-mute)";
   const swipeHandlers = useSwipeNavigation(location.pathname);
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export default function HistoryPage() {
       <div className="history-phone">
         
         <header className="main-header">
-          <div className="main-header-text"><span className="red-part">Calorie</span>Snap</div>
+          <div className="main-header-text"><span className="red-part"><span className="mechanical-g">G</span>ramix</span></div>
           <div className="main-profile-btn" onClick={() => navigate("/profile")}><Icons.Profile /></div>
         </header>
 
@@ -251,12 +252,17 @@ export default function HistoryPage() {
         {/* ── Fullscreen photo popup ── */}
         {fullscreenImage && (
           <div className="photo-fullscreen-overlay" onClick={() => setFullscreenImage(null)}>
-            <button className="photo-fullscreen-close" onClick={() => setFullscreenImage(null)}>×</button>
+            <button 
+              className="photo-fullscreen-close" 
+              style={{ top: fullscreenImgHeight > 0 ? Math.min(fullscreenImgHeight * 0.15, 80) + 20 : 60 }}
+              onClick={() => setFullscreenImage(null)}
+            >×</button>
             <img
               src={fullscreenImage}
               alt=""
               className="photo-fullscreen-img"
               onClick={(e) => e.stopPropagation()}
+              onLoad={(e) => setFullscreenImgHeight(e.target.clientHeight)}
             />
           </div>
         )}

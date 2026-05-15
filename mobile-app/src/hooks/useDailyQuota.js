@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { auth, db } from '../pages/firebase-config';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { Device } from '@capacitor/device';
+import { ensureAccount } from '../services/account';
 
 const DEFAULT_LIMIT = 5;
 
@@ -53,6 +54,7 @@ export function useDailyQuota() {
     }
 
     uidRef.current = user.uid;
+    const accountId = await ensureAccount(user);
 
     // Resolve device ID once per session
     if (!deviceIdRef.current) {
@@ -61,17 +63,17 @@ export function useDailyQuota() {
     const deviceId = deviceIdRef.current;
     const today    = getTodayKey();
 
-    const userRef   = doc(db, 'users', user.uid);
+    const userRef   = accountId ? doc(db, 'users', accountId) : null;
     const deviceRef = doc(db, 'devices', deviceId);
 
     // Fetch both in parallel to minimise latency
     const [userSnap, deviceSnap] = await Promise.all([
-      getDoc(userRef),
+      userRef ? getDoc(userRef) : Promise.resolve(null),
       getDoc(deviceRef),
     ]);
 
     // ── User's plan limit (per account) ───────────────────────────────────
-    const limit = (userSnap.exists() && userSnap.data().photoLimit)
+    const limit = (userSnap?.exists() && userSnap.data().photoLimit)
       ? userSnap.data().photoLimit
       : DEFAULT_LIMIT;
 
@@ -94,6 +96,14 @@ export function useDailyQuota() {
     } else {
       // First time this device is seen – create the document
       await setDoc(deviceRef, { count: 0, date: today });
+    }
+
+    // Track every Firebase UID that has logged in on this device — admin
+    // panel uses this to spot account-stacking on a single phone.
+    try {
+      await setDoc(deviceRef, { uids: arrayUnion(user.uid) }, { merge: true });
+    } catch (e) {
+      console.warn('device.uids update failed', e);
     }
 
     countRef.current  = count;

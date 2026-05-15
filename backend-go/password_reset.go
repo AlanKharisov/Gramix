@@ -103,12 +103,16 @@ func handleSendPasswordReset(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"ok": true})
 		return
 	}
-	link := fmt.Sprintf("%s?token=%s", resetURLBase(), tok)
+	link := fmt.Sprintf("%s?token=%s&lang=%s", resetURLBase(), tok, lang)
 	html := strings.ReplaceAll(tmpl.HTML, "{{LINK}}", link)
 	text := strings.ReplaceAll(tmpl.Text, "{{LINK}}", link)
 
 	if err := sendResendEmail(email, tmpl.Subject, html, text); err != nil {
 		fmt.Println("send-password-reset: send error:", err)
+	} else {
+		if err := incrementUserCounter(c.Request.Context(), uid, "emailsSent.passwordReset"); err != nil {
+			fmt.Println("emailsSent.passwordReset counter:", err)
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

@@ -6,83 +6,77 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithCredential,
+  signInWithPopup,
 } from "firebase/auth";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
+import { Capacitor } from "@capacitor/core";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { useVerifyModal } from "../contexts/VerifyModalContext";
 import { startResendCooldown } from "../utils/verifyCooldown";
-import "./login.css";
+import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
+import { ensureAccount } from "../services/account";
+import "./auth-form.css";
 
-const LANGUAGES = [
-  { code: "en", flag: "🇬🇧", name: "English" },
-  { code: "es", flag: "🇪🇸", name: "Español" },
-  { code: "uk", flag: "🇺🇦", name: "Українська" },
-  { code: "ru", flag: "🇷🇺", name: "Русский" },
-  { code: "de", flag: "🇩🇪", name: "Deutsch" },
-  { code: "ja", flag: "🇯🇵", name: "日本語" },
-  { code: "zh", flag: "🇨🇳", name: "中文" },
-  { code: "pl", flag: "🇵🇱", name: "Polski" },
-];
+const API_BASE = "http://51.20.191.109:8010/api";
+const POLICY_FLAG = "caloriesnap_policy_accepted";
 
 export default function RegisterPage() {
   const { t, i18n } = useTranslation();
-  const [email, setEmail]               = useState("");
-  const [password, setPassword]         = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading]           = useState(false);
-  const [error, setError]               = useState("");
-  const [selectedLang, setSelectedLang] = useState(
-    localStorage.getItem("caloriesnap_lang") || "ru"
-  );
-
-  // Legal compliance state
-  const [showPolicyModal, setShowPolicyModal] = useState(false);
-  const [policyAgreed, setPolicyAgreed]       = useState(false);
-  const [ageConfirmed, setAgeConfirmed]       = useState(false);
-
-  const selectLang = (code) => {
-    setSelectedLang(code);
-    localStorage.setItem("caloriesnap_lang", code);
-    i18n.changeLanguage(code);
-  };
-
   const navigate = useNavigate();
   const { show: showVerifyModal } = useVerifyModal();
 
-  const validateLegal = () => {
-    if (!policyAgreed) {
-      setError(t("must_agree_policy"));
-      return false;
-    }
-    if (!ageConfirmed) {
-      setError(t("must_confirm_age"));
-      return false;
-    }
-    return true;
-  };
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
+  const [ageOk, setAgeOk] = useState(false);
+  const [policyOk, setPolicyOk] = useState(false);
+  const [showPolicy, setShowPolicy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const selectedLang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
 
   const sendVerificationEmail = async (uid, userEmail) => {
     try {
-      const res = await fetch("http://51.20.191.109:8010/api/send-verification", {
+      const res = await fetch(`${API_BASE}/send-verification`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uid, email: userEmail, language: selectedLang }),
       });
-      if (res.ok) startResendCooldown(uid);
+      if (res.ok) {
+        startResendCooldown(uid);
+        return true;
+      }
+      return false;
     } catch (e) {
-      console.error("send-verification failed:", e);
+      return false;
     }
   };
 
-  const handleRegister = async (e) => {
+  const describeAuthError = (err) => {
+    const code = err?.code || "";
+    const map = {
+      "auth/email-already-in-use": t("err_email_taken"),
+      "auth/invalid-email": t("err_invalid_email"),
+      "auth/weak-password": t("err_weak_password"),
+      "auth/network-request-failed": t("err_network"),
+      "auth/operation-not-allowed": t("err_op_disabled"),
+      "auth/too-many-requests": t("err_too_many"),
+    };
+    return map[code] || `${t("error")}: ${code || err?.message || ""}`;
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateLegal()) return;
+    if (!ageOk) { setError(t("must_confirm_age")); return; }
+    if (!policyOk) { setError(t("must_agree_policy")); return; }
     setLoading(true);
     setError("");
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
-      await setDoc(doc(db, "users", cred.user.uid), {
+      // Stash plaintext for BiometricSetupPage; cleared after enroll succeeds.
+      try { localStorage.setItem("cs_recent_pwd", password); } catch { /* ignore */ }
+      const accountId = await ensureAccount(cred.user);
+      await setDoc(doc(db, "users", accountId), {
         email,
         language: selectedLang,
         createdAt: new Date().toISOString(),
@@ -90,171 +84,190 @@ export default function RegisterPage() {
         emailVerified: false,
         privacyAcceptedAt: serverTimestamp(),
         isOver16: true,
-      });
-      await sendVerificationEmail(cred.user.uid, email);
-      showVerifyModal(email, cred.user.uid);
-    } catch {
-      setError("Ошибка регистрации.");
+      }, { merge: true });
+      const sentOk = await sendVerificationEmail(cred.user.uid, email);
+      showVerifyModal(email, cred.user.uid, !sentOk);
+    } catch (err) {
+      setError(describeAuthError(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleAuth = async () => {
-    if (!validateLegal()) return;
+  const handleGoogle = async () => {
+    if (!ageOk) { setError(t("must_confirm_age")); return; }
+    if (!policyOk) { setError(t("must_agree_policy")); return; }
+    setError("");
     try {
-      const result = await FirebaseAuthentication.signInWithGoogle();
-      const idToken = result.credential?.idToken;
-      if (!idToken) throw new Error("no_id_token");
-      const cred = await signInWithCredential(
-        auth,
-        GoogleAuthProvider.credential(idToken)
-      );
-      await setDoc(doc(db, "users", cred.user.uid), {
-        email: cred.user.email,
-        language: selectedLang,
-        createdAt: new Date().toISOString(),
-        profileCompleted: false,
-        emailVerified: true,
-        privacyAcceptedAt: serverTimestamp(),
-        isOver16: true,
-      }, { merge: true });
-      navigate("/biometric");
-    } catch {
-      setError("Ошибка Google входа.");
+      let firebaseUser;
+      if (Capacitor.isNativePlatform()) {
+        const result = await FirebaseAuthentication.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (!idToken) throw new Error("no_id_token");
+        const cred = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+        firebaseUser = cred.user;
+      } else {
+        const provider = new GoogleAuthProvider();
+        const cred = await signInWithPopup(auth, provider);
+        firebaseUser = cred.user;
+      }
+      const accountId = await ensureAccount(firebaseUser);
+      const ref = doc(db, "users", accountId);
+      const snap = await getDoc(ref);
+      if (!snap.exists() || !snap.data()?.email) {
+        await setDoc(ref, {
+          email: firebaseUser.email,
+          language: selectedLang,
+          createdAt: new Date().toISOString(),
+          profileCompleted: false,
+          emailVerified: true,
+          privacyAcceptedAt: serverTimestamp(),
+          isOver16: true,
+        }, { merge: true });
+        navigate("/biometric");
+      } else {
+        const data = snap.data();
+        navigate(data.profileCompleted ? "/main" : "/biometric");
+      }
+    } catch (err) {
+      console.error("Google sign-in failed:", err);
+      const code = err?.code || err?.message || "error";
+      setError(`Google: ${code}`);
     }
   };
 
+  const submitDisabled = !ageOk || loading;
+
   return (
-    <div className="page">
-      <div className="phone">
-        <div className="header-section">
-          <div className="logo-image"></div>
-          <h1 className="title">
-            <span className="red-part">Calorie</span>Snap
-          </h1>
-          <p className="subtitle">
-            Отслеживай свои приемы пищи. Узнай о калориях в каждом кусочке.
-          </p>
-        </div>
+    <div className="auth-page">
+      <div className="auth-blob auth-blob-peach" />
 
-        <form className="form-section" onSubmit={handleRegister}>
-          <div className="section-title">Создать аккаунт</div>
+      <div className="auth-topbar">
+        <button className="auth-back" onClick={() => navigate("/")} aria-label="back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
 
-          {/* Language selector */}
-          <div className="lang-picker-label">Language / Мова / Язык</div>
-          <select
-            className="lang-select"
-            value={selectedLang}
-            onChange={(e) => selectLang(e.target.value)}
-          >
-            {LANGUAGES.map(({ code, flag, name }) => (
-              <option key={code} value={code}>{flag} {name}</option>
-            ))}
-          </select>
+      <div className="auth-body">
+        <h1 className="auth-title">{t("register_title")}</h1>
+        <p className="auth-sub">{t("register_subtitle")}</p>
 
-          <input
-            className="input"
-            placeholder="Логин (email)"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ marginTop: "14px" }}
-          />
-          <div className="input-container">
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <label className="auth-field">
+            <span className="auth-field-label">Email</span>
             <input
-              className="input"
-              placeholder="Пароль"
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              className="auth-input"
+              type="email"
+              placeholder="you@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "✕" : "👁"}
-            </button>
-          </div>
-
-          {/* ── Age Gate ── */}
-          <label className="checkboxRow">
-            <input
-              type="checkbox"
-              checked={ageConfirmed}
-              onChange={(e) => setAgeConfirmed(e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: "#dd1510", flexShrink: 0 }}
-            />
-            {t("confirm_age")}
           </label>
 
-          {/* ── Privacy Policy ── */}
-          <label className="checkboxRow">
-            <input
-              type="checkbox"
-              checked={policyAgreed}
-              readOnly
-              onClick={(e) => {
-                // Clicking the checkbox opens the modal if not yet agreed;
-                // allows unchecking if already agreed.
-                if (policyAgreed) {
-                  setPolicyAgreed(false);
-                } else {
-                  e.preventDefault();
-                  setShowPolicyModal(true);
-                }
-              }}
-              style={{ width: 18, height: 18, accentColor: "#dd1510", flexShrink: 0 }}
-            />
-            <span>
-              <button
-                type="button"
-                className="policy-inline-link"
-                onClick={() => setShowPolicyModal(true)}
-              >
-                {t("read_privacy_policy")}
+          <label className="auth-field">
+            <span className="auth-field-label">{t("password")}</span>
+            <div className="auth-input-wrap">
+              <input
+                className="auth-input"
+                type={showPwd ? "text" : "password"}
+                placeholder={t("password_min")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button type="button" className="auth-eye" onClick={() => setShowPwd(!showPwd)} aria-label="toggle">
+                {showPwd ? "✕" : "👁"}
               </button>
-            </span>
+            </div>
           </label>
-
-          {error && <p className="error-text">{error}</p>}
 
           <button
-            className="buttonPrimary"
-            type="submit"
-            disabled={loading}
+            type="button"
+            className={`auth-check${ageOk ? " checked" : ""}`}
+            onClick={() => setAgeOk((v) => !v)}
           >
-            Зарегистрироваться
+            <span className="auth-check-box">
+              {ageOk && (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0E1410" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12l5 5 9-12" />
+                </svg>
+              )}
+            </span>
+            <span className="auth-check-label">{t("confirm_age")}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`auth-check${policyOk ? " checked" : ""}`}
+            onClick={() => {
+              if (policyOk) {
+                setPolicyOk(false);
+                localStorage.removeItem(POLICY_FLAG);
+              } else {
+                setShowPolicy(true);
+              }
+            }}
+          >
+            <span className="auth-check-box">
+              {policyOk && (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0E1410" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12l5 5 9-12" />
+                </svg>
+              )}
+            </span>
+            <span className="auth-check-label">
+              {t("read_and_agree_prefix")}{" "}
+              <span
+                className="auth-check-link"
+                onClick={(e) => { e.stopPropagation(); setShowPolicy(true); }}
+              >
+                {t("privacy_policy")}
+              </span>
+            </span>
+          </button>
+
+          {error && <p className="auth-error">{error}</p>}
+
+          <button className="auth-submit" type="submit" disabled={submitDisabled}>
+            {loading ? t("loading") : t("welcome_register")}
           </button>
         </form>
 
-        <div className="social-section">
-          <div className="divider"></div>
-          <button className="google-box-button" type="button" onClick={handleGoogleAuth}>
-            <svg className="google-icon-svg" viewBox="0 0 48 48">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/>
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-            </svg>
-            Google
+        <div className="auth-divider">
+          <span className="auth-divider-line" />
+          <span className="auth-divider-text">{t("or")}</span>
+          <span className="auth-divider-line" />
+        </div>
+
+        <button className="auth-google" type="button" onClick={handleGoogle}>
+          <svg width="18" height="18" viewBox="0 0 48 48">
+            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z" />
+            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2.1 1.4-4.6 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.6 39.7 16.3 44 24 44z" />
+            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.7l6.2 5.2c-.4.4 6.6-4.8 6.6-14.9 0-1.3-.1-2.4-.4-3.5z" />
+          </svg>
+          {t("welcome_continue_google")}
+        </button>
+
+        <div className="auth-toggle">
+          {t("have_account")}{" "}
+          <button type="button" className="auth-toggle-link" onClick={() => navigate("/login")}>
+            {t("welcome_login")}
           </button>
-          <div className="footer-link">
-            Уже есть аккаунт?{" "}
-            <span className="orange-text" onClick={() => navigate("/")}>Войти</span>
-          </div>
         </div>
       </div>
 
-      {/* Privacy Policy Modal */}
       <PrivacyPolicyModal
-        isOpen={showPolicyModal}
-        onClose={() => setShowPolicyModal(false)}
-        requireAgree={true}
-        onAgree={() => setPolicyAgreed(true)}
+        isOpen={showPolicy}
+        onClose={() => setShowPolicy(false)}
+        requireAgree
+        onAgree={() => {
+          setPolicyOk(true);
+          localStorage.setItem(POLICY_FLAG, "1");
+        }}
       />
     </div>
   );

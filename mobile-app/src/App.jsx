@@ -1,24 +1,57 @@
-import React, { useEffect, useRef, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "./pages/firebase-config";
 import i18n from "./i18n/index.js";
 import { useTranslation } from "react-i18next";
 
-import LoginPage    from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import BiometricPage from "./pages/BiometricPage";
-import MainPage     from "./pages/MainPage";
-import StatsPage    from "./pages/StatsPage";
-import HistoryPage  from "./pages/HistoryPage";
-import ProfilePage      from "./pages/ProfilePage";
-import ManualEntryPage from "./pages/ManualEntryPage";
 import VerifyEmailModal from "./components/VerifyEmailModal";
 import BlockedModal from "./components/BlockedModal";
 import { VerifyModalContext } from "./contexts/VerifyModalContext";
+import { ensureAccount, accountIdForFirebaseUid, clearAccountCache } from "./services/account";
+import { touchLastActive } from "./services/userMetrics";
+// import { initRevenueCat } from "./services/purchases";
+
+// Auth/onboarding pages stay lazy — they're cold-load only and not part of
+// the hub the user navigates between after login.
+const WelcomePage = lazy(() => import("./pages/WelcomePage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const BiometricPage = lazy(() => import("./pages/BiometricPage"));
+const BiometricSetupPage = lazy(() => import("./pages/BiometricSetupPage"));
+
+// Hub triplet eager-loaded so swipes/taps between them never hit the chunk
+// downloader. Adds ~70 kB gzipped to the initial bundle, eliminates the
+// 3-5 s "Gramix..." flash users were hitting between hub pages.
+import MainPage from "./pages/MainPage";
+import StatsPage from "./pages/StatsPage";
+import ProfilePage from "./pages/ProfilePage";
+import ManualEntryPage from "./pages/ManualEntryPage";
+
+function PageLoader() {
+  return (
+    <div style={{ 
+      display: "flex", 
+      alignItems: "center", 
+      justifyContent: "center", 
+      height: "100vh", 
+      background: "#0E1410",
+      color: "#8C9690"
+    }}>
+      <div className="loading-spinner" style={{
+        width: 40, height: 40,
+        border: "3px solid #1F2823",
+        borderTopColor: "#0E9B8E",
+        borderRadius: "50%",
+        animation: "spin 0.8s linear infinite"
+      }} />
+    </div>
+  );
+}
 
 const API_BASE = "http://51.20.191.109:8010/api";
 const PENDING_KEY = "caloriesnap_verified_uid";
+const LAST_ROUTE_KEY = "caloriesnap_last_route";
 
 async function applyVerifiedFlag(uid) {
   // Deep-link cold launches arrive before Firebase Auth has restored the
@@ -33,7 +66,9 @@ async function applyVerifiedFlag(uid) {
   }
   if (!current || current.uid !== uid) return false;
   try {
-    await setDoc(doc(db, "users", uid), { emailVerified: true }, { merge: true });
+    const accountId = await ensureAccount(current);
+    if (!accountId) return false;
+    await setDoc(doc(db, "users", accountId), { emailVerified: true }, { merge: true });
     localStorage.removeItem(PENDING_KEY);
     return true;
   } catch {
@@ -45,15 +80,16 @@ function AppRoutes() {
   const { t } = useTranslation();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [verifyResult, setVerifyResult] = useState(null); // { ok: bool }
-  const [verifyModal, setVerifyModal] = useState({ show: false, email: "", uid: "" });
+  const [verifyModal, setVerifyModal] = useState({ show: false, email: "", uid: "", initialError: false });
   const [blockedModal, setBlockedModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const listenerHandleRef = useRef(null);
+  const routeRestoredRef = useRef(false);
 
-  const showVerifyModal = (email, uid) =>
-    setVerifyModal({ show: true, email: email || "", uid: uid || "" });
-  const hideVerifyModal = () => setVerifyModal({ show: false, email: "", uid: "" });
+  const showVerifyModal = (email, uid, initialError = false) =>
+    setVerifyModal({ show: true, email: email || "", uid: uid || "", initialError });
+  const hideVerifyModal = () => setVerifyModal({ show: false, email: "", uid: "", initialError: false });
 
   const handleVerificationSuccess = async (uid) => {
     localStorage.setItem(PENDING_KEY, uid);
@@ -62,8 +98,10 @@ function AppRoutes() {
     setVerifyResult({ ok: true });
     if (applied) {
       try {
-        const snap = await getDoc(doc(db, "users", uid));
-        const completed = snap.exists() && snap.data().profileCompleted === true;
+        const accountId = await accountIdForFirebaseUid(uid);
+        const snap = accountId ? await getDoc(doc(db, "users", accountId)) : null;
+        const data = snap?.exists() ? snap.data() : null;
+        const completed = data?.profileCompleted === true;
         navigate(completed ? "/main" : "/biometric", { replace: true });
       } catch {
         navigate("/biometric", { replace: true });
@@ -119,29 +157,82 @@ function AppRoutes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Android system back button: dispatch appBack event so the active page can
+  // close its topmost modal. If nothing consumes it — hub-aware fallback:
+  // /main and / exit the app (root); /stats and /profile go back to /main with
+  // replace (no history pile-up); everything else does navigate(-1).
+  useEffect(() => {
+    let cancelled = false;
+    let handle;
+    (async () => {
+      try {
+        const mod = await import("@capacitor/app");
+        if (cancelled) return;
+        handle = await mod.App.addListener("backButton", () => {
+          const evt = new CustomEvent("appBack", { cancelable: true });
+          const notHandled = window.dispatchEvent(evt);
+          if (!notHandled) return;
+          const path = window.location.pathname;
+          if (path === "/main" || path === "/") {
+            mod.App.exitApp();
+          } else if (path === "/stats" || path === "/profile") {
+            navigate("/main", { replace: true });
+          } else {
+            navigate(-1);
+          }
+        });
+      } catch {
+        // Web/dev has no native runtime — skip.
+      }
+    })();
+    return () => {
+      cancelled = true;
+      try { handle?.remove?.(); } catch { /* ignore */ }
+    };
+  }, [navigate]);
+
   useEffect(() => {
     const unsub = auth.onAuthStateChanged(async (user) => {
       if (user) {
-        let profileCompleted = true; // assume completed on error, to not block
-        let emailVerified = true;    // legacy users without the flag are considered verified
+        let profileCompleted = false;
+        let emailVerified = false;
         let blocked = false;
+        let docOk = false;
         try {
+          const accountId = await ensureAccount(user);
           const pendingUid = localStorage.getItem(PENDING_KEY);
           if (pendingUid === user.uid) {
             await applyVerifiedFlag(user.uid);
           }
 
-          const snap = await getDoc(doc(db, "users", user.uid));
-          const userData = snap.data();
-          profileCompleted = userData?.profileCompleted === true;
-          emailVerified = userData?.emailVerified !== false;
-          blocked = userData?.blocked === true;
-          const lang = userData?.language;
-          if (lang) {
-            localStorage.setItem("caloriesnap_lang", lang);
-            i18n.changeLanguage(lang);
+          const snap = accountId ? await getDoc(doc(db, "users", accountId)) : null;
+          if (snap?.exists()) {
+            const userData = snap.data();
+            docOk = true;
+            profileCompleted = userData.profileCompleted === true;
+            // Legacy users without the field are treated as verified.
+            emailVerified = userData.emailVerified !== false;
+            blocked = userData.blocked === true;
+
+            if (!blocked && emailVerified) touchLastActive();
+
+            const lang = userData.language;
+            if (lang) {
+              localStorage.setItem("caloriesnap_lang", lang);
+              i18n.changeLanguage(lang);
+            }
           }
-        } catch { /* ignore */ }
+        } catch (err) {
+          console.error("[auth] user-doc read failed:", err);
+        }
+
+        if (!docOk) {
+          // Doc not yet written (mid-registration) or read failed — let the
+          // current page (RegisterPage / VerifyEmailModal) handle the next
+          // step. Never auto-promote to /main on missing/error reads.
+          setIsCheckingAuth(false);
+          return;
+        }
 
         if (blocked) {
           hideVerifyModal();
@@ -154,13 +245,16 @@ function AppRoutes() {
           hideVerifyModal();
           const path = window.location.pathname;
           if (!profileCompleted) {
-            if (path !== "/biometric") navigate("/biometric", { replace: true });
-          } else if (path === "/" || path === "/register") {
+            if (path !== "/biometric" && path !== "/body-bio") navigate("/biometric", { replace: true });
+          } else if (path === "/" || path === "/login" || path === "/register") {
             navigate("/main", { replace: true });
           }
         }
       } else {
         hideVerifyModal();
+        localStorage.removeItem(LAST_ROUTE_KEY);
+        routeRestoredRef.current = false;
+        clearAccountCache();
       }
       setIsCheckingAuth(false);
     });
@@ -168,8 +262,10 @@ function AppRoutes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // App launch defaults to /main — last-route restoration intentionally disabled.
+
   if (isCheckingAuth) {
-    return <div className="page loading-screen"><h2>CalorieSnap...</h2></div>;
+    return <div className="page loading-screen"><h2><span className="mechanical-g">G</span>ramix...</h2></div>;
   }
 
   const direction = location.state?.direction;
@@ -178,21 +274,28 @@ function AppRoutes() {
   return (
     <VerifyModalContext.Provider value={{ show: showVerifyModal, hide: hideVerifyModal }}>
       <div key={location.key} className={`page-anim-wrapper${animClass ? ' ' + animClass : ''}`}>
-        <Routes>
-          <Route path="/"          element={<LoginPage />} />
-          <Route path="/register"  element={<RegisterPage />} />
-          <Route path="/biometric" element={<BiometricPage />} />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/"          element={<WelcomePage />} />
+            <Route path="/login"     element={<LoginPage />} />
+            <Route path="/register"  element={<RegisterPage />} />
+            <Route path="/biometric"  element={<BiometricSetupPage />} />
+          <Route path="/body-bio"   element={<BiometricPage />} />
+          {/* <Route path="/onboarding" element={<OnboardingPage />} /> */}
           <Route path="/main"      element={<MainPage />} />
           <Route path="/stats"     element={<StatsPage />} />
-          <Route path="/history"   element={<HistoryPage />} />
+          <Route path="/history"   element={<Navigate to="/stats" replace />} />
           <Route path="/profile"      element={<ProfilePage />} />
           <Route path="/manual-entry" element={<ManualEntryPage />} />
-        </Routes>
+          {/* <Route path="/subscription" element={<SubscriptionPage />} /> */}
+          </Routes>
+        </Suspense>
 
         <VerifyEmailModal
           isOpen={verifyModal.show}
           email={verifyModal.email}
           uid={verifyModal.uid}
+          initialError={verifyModal.initialError}
           onVerified={() => handleVerificationSuccess(verifyModal.uid)}
           onBack={hideVerifyModal}
         />
@@ -230,8 +333,8 @@ function AppRoutes() {
               <button
                 onClick={() => setVerifyResult(null)}
                 style={{
-                  background: "#dd1510", color: "#fff", border: "none",
-                  padding: "10px 24px", borderRadius: 8, fontSize: 15, fontWeight: 600,
+                  background: "var(--brand-mint)", color: "var(--bg-base)", border: "none",
+                  padding: "10px 24px", borderRadius: 12, fontSize: 15, fontWeight: 700,
                 }}
               >
                 {t("ok")}

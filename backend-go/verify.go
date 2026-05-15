@@ -2,87 +2,18 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
-
-// Anti-spam: max 20 verification/reset emails per address per 24h. The cap is
-// silent — the API never reveals remaining quota.
-const (
-	sendLimitMax    = 20
-	sendLimitWindow = 24 * time.Hour
-)
-
-// Global daily email budget (Resend free tier = 100/day). Alert when ≥90
-// emails went out, once per day. Resets at UTC midnight and on service
-// restart (in-memory is fine — restart is rare).
-const (
-	emailBudgetDaily     = 100
-	emailBudgetAlertAt   = 90
-)
-
-var (
-	sendLimitMu      sync.Mutex
-	sendLimitHistory = make(map[string][]time.Time)
-
-	emailBudgetMu      sync.Mutex
-	emailBudgetDay     string // "YYYY-MM-DD" UTC
-	emailBudgetCount   int
-	emailBudgetAlerted bool
-)
-
-// recordEmailSent increments the daily global counter and returns whether
-// this call crossed the alert threshold. Safe to call concurrently.
-func recordEmailSent() (crossed bool, count int) {
-	emailBudgetMu.Lock()
-	defer emailBudgetMu.Unlock()
-	today := time.Now().UTC().Format("2006-01-02")
-	if emailBudgetDay != today {
-		emailBudgetDay = today
-		emailBudgetCount = 0
-		emailBudgetAlerted = false
-	}
-	emailBudgetCount++
-	if !emailBudgetAlerted && emailBudgetCount >= emailBudgetAlertAt {
-		emailBudgetAlerted = true
-		return true, emailBudgetCount
-	}
-	return false, emailBudgetCount
-}
-
-func allowSend(email string) bool {
-	key := strings.ToLower(strings.TrimSpace(email))
-	if key == "" {
-		return false
-	}
-	now := time.Now()
-	cutoff := now.Add(-sendLimitWindow)
-
-	sendLimitMu.Lock()
-	defer sendLimitMu.Unlock()
-
-	fresh := sendLimitHistory[key][:0]
-	for _, t := range sendLimitHistory[key] {
-		if t.After(cutoff) {
-			fresh = append(fresh, t)
-		}
-	}
-	if len(fresh) >= sendLimitMax {
-		sendLimitHistory[key] = fresh
-		return false
-	}
-	sendLimitHistory[key] = append(fresh, now)
-	return true
-}
 
 type SendVerificationRequest struct {
 	UID      string `json:"uid"`
@@ -92,16 +23,6 @@ type SendVerificationRequest struct {
 
 type VerifyEmailRequest struct {
 	Token string `json:"token"`
-}
-
-type SendPasswordResetRequest struct {
-	Email    string `json:"email"`
-	Language string `json:"language"`
-}
-
-type ResetPasswordRequest struct {
-	Token    string `json:"token"`
-	Password string `json:"password"`
 }
 
 type emailClaims struct {
@@ -126,30 +47,37 @@ func deepLinkBase() string {
 	return envOr("APP_SCHEME", "caloriesnap://verify")
 }
 
-// verifyBridgeBase is the HTTP(S) URL used in the verification email.
-// Email clients block custom URL schemes, so the email links here and the
-// /verify endpoint redirects into the app via deepLinkBase().
+// verifyBridgeBase returns the public HTTPS URL that the email button points
+// at. The bridge page tries to open the app via the custom scheme; if that
+// fails (no app installed, web mail), it falls back to a "Confirm email"
+// button that POSTs to /api/verify-email. Custom schemes inside HTML email
+// are routinely stripped by Gmail and other clients — the bridge is what
+// makes the link actually clickable.
 func verifyBridgeBase() string {
-	return envOr("VERIFY_URL_BASE", "http://51.20.191.109:8010/verify")
-}
-
-// resetBridgeBase is the HTTP(S) URL used in the password-reset email.
-// The /reset endpoint serves an HTML form that POSTs to /api/reset-password.
-func resetBridgeBase() string {
-	return envOr("RESET_URL_BASE", "http://51.20.191.109:8010/reset")
+	return envOr("VERIFY_URL_BASE", "https://verify.caloriesnap.xyz/verify")
 }
 
 func emailFrom() string {
-	return envOr("EMAIL_FROM", "CalorieSnap <onboarding@resend.dev>")
+	return envOr("EMAIL_FROM", "Gramix <noreply@gramix.xyz>")
 }
 
-func makeToken(uid, email, typ string, ttl time.Duration) (string, error) {
+func parseEmailFrom(s string) (name, email string) {
+	s = strings.TrimSpace(s)
+	if i := strings.Index(s, "<"); i >= 0 {
+		if j := strings.Index(s[i+1:], ">"); j >= 0 {
+			return strings.TrimSpace(s[:i]), strings.TrimSpace(s[i+1 : i+1+j])
+		}
+	}
+	return "", s
+}
+
+func makeVerificationToken(uid, email string) (string, error) {
 	claims := emailClaims{
 		UID:   uid,
 		Email: email,
-		Typ:   typ,
+		Typ:   "email_verify",
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(ttl)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
@@ -157,15 +85,7 @@ func makeToken(uid, email, typ string, ttl time.Duration) (string, error) {
 	return t.SignedString(jwtSecret())
 }
 
-func makeVerificationToken(uid, email string) (string, error) {
-	return makeToken(uid, email, "email_verify", 24*time.Hour)
-}
-
-func makePasswordResetToken(uid, email string) (string, error) {
-	return makeToken(uid, email, "password_reset", 1*time.Hour)
-}
-
-func parseTokenOfType(tok, expectedTyp string) (*emailClaims, error) {
+func parseVerificationToken(tok string) (*emailClaims, error) {
 	parsed, err := jwt.ParseWithClaims(tok, &emailClaims{}, func(t *jwt.Token) (interface{}, error) {
 		if t.Method.Alg() != "HS256" {
 			return nil, fmt.Errorf("unexpected signing method")
@@ -179,47 +99,54 @@ func parseTokenOfType(tok, expectedTyp string) (*emailClaims, error) {
 	if !ok || !parsed.Valid {
 		return nil, fmt.Errorf("invalid token")
 	}
-	if c.Typ != expectedTyp {
+	if c.Typ != "email_verify" {
 		return nil, fmt.Errorf("wrong token type")
 	}
 	return c, nil
 }
 
-func parseVerificationToken(tok string) (*emailClaims, error) {
-	return parseTokenOfType(tok, "email_verify")
-}
-
-func parsePasswordResetToken(tok string) (*emailClaims, error) {
-	return parseTokenOfType(tok, "password_reset")
-}
-
+// sendResendEmail keeps its legacy name (Resend → SES → Brevo) so the 2 callers
+// in verify.go and password_reset.go don't need to change. Now sends via Brevo
+// HTTP API (https://api.brevo.com/v3/smtp/email).
 func sendResendEmail(to, subject, html, text string) error {
-	apiKey := os.Getenv("RESEND_API_KEY")
+	apiKey := os.Getenv("BREVO_API_KEY")
 	if apiKey == "" {
-		return fmt.Errorf("RESEND_API_KEY not set")
+		return fmt.Errorf("BREVO_API_KEY not set")
 	}
-	body, _ := json.Marshal(map[string]any{
-		"from":    emailFrom(),
-		"to":      []string{to},
-		"subject": subject,
-		"html":    html,
-		"text":    text,
+	name, fromEmail := parseEmailFrom(emailFrom())
+	sender := map[string]string{"email": fromEmail}
+	if name != "" {
+		sender["name"] = name
+	}
+	payload, err := json.Marshal(map[string]any{
+		"sender":      sender,
+		"to":          []map[string]string{{"email": to}},
+		"subject":     subject,
+		"htmlContent": html,
+		"textContent": text,
 	})
-	req, _ := http.NewRequest("POST", "https://api.resend.com/emails", bytes.NewReader(body))
-	req.Header.Set("Authorization", "Bearer "+apiKey)
-	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Timeout: 20 * time.Second}
-	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("brevo marshal: %w", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.brevo.com/v3/smtp/email", bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("brevo req: %w", err)
+	}
+	req.Header.Set("api-key", apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("brevo do: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
-		raw, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("resend %d: %s", resp.StatusCode, string(raw))
-	}
-	if crossed, count := recordEmailSent(); crossed {
-		go telegramAlert(fmt.Sprintf("⚠️ Email budget: %d/%d used today (Resend free tier). <10%% left.", count, emailBudgetDaily))
+		b, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("brevo status %d: %s", resp.StatusCode, string(b))
 	}
 	return nil
 }
@@ -234,10 +161,6 @@ func handleSendVerification(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "uid_and_email_required"})
 		return
 	}
-	if !allowSend(req.Email) {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too_many_requests"})
-		return
-	}
 	lang := req.Language
 	if _, ok := emailTemplates[lang]; !ok {
 		lang = "en"
@@ -249,7 +172,7 @@ func handleSendVerification(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "token_error"})
 		return
 	}
-	link := fmt.Sprintf("%s?token=%s", verifyBridgeBase(), tok)
+	link := fmt.Sprintf("%s?token=%s&lang=%s", verifyBridgeBase(), tok, lang)
 
 	html := strings.ReplaceAll(tmpl.HTML, "{{LINK}}", link)
 	text := strings.ReplaceAll(tmpl.Text, "{{LINK}}", link)
@@ -259,69 +182,8 @@ func handleSendVerification(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "send_failed"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
-}
-
-func handleSendPasswordReset(c *gin.Context) {
-	var req SendPasswordResetRequest
-	if err := c.ShouldBindJSON(&req); err != nil || req.Email == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
-		return
-	}
-	if !allowSend(req.Email) {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too_many_requests"})
-		return
-	}
-	lang := req.Language
-	if _, ok := resetTemplates[lang]; !ok {
-		lang = "en"
-	}
-	tmpl := resetTemplates[lang]
-
-	// Always respond OK even if the user doesn't exist — don't leak which
-	// emails are registered. The flip side: silent fail if email is bogus.
-	uid, err := lookupUIDByEmail(c.Request.Context(), req.Email)
-	if err != nil {
-		c.JSON(http.StatusOK, gin.H{"ok": true})
-		return
-	}
-
-	tok, err := makePasswordResetToken(uid, req.Email)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "token_error"})
-		return
-	}
-	link := fmt.Sprintf("%s?token=%s", resetBridgeBase(), tok)
-	html := strings.ReplaceAll(tmpl.HTML, "{{LINK}}", link)
-	text := strings.ReplaceAll(tmpl.Text, "{{LINK}}", link)
-
-	if err := sendResendEmail(req.Email, tmpl.Subject, html, text); err != nil {
-		fmt.Println("send-password-reset error:", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "send_failed"})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
-}
-
-func handleResetPassword(c *gin.Context) {
-	var req ResetPasswordRequest
-	if err := c.ShouldBindJSON(&req); err != nil || req.Token == "" || req.Password == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
-		return
-	}
-	if len(req.Password) < 6 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "password_too_short"})
-		return
-	}
-	claims, err := parsePasswordResetToken(req.Token)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_or_expired_token"})
-		return
-	}
-	if err := updatePassword(c.Request.Context(), claims.UID, req.Password); err != nil {
-		fmt.Println("reset-password update failed:", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "update_failed"})
-		return
+	if err := incrementUserCounter(c.Request.Context(), req.UID, "emailsSent.verification"); err != nil {
+		fmt.Println("emailsSent.verification counter:", err)
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
@@ -335,14 +197,6 @@ func handleVerifyEmail(c *gin.Context) {
 	claims, err := parseVerificationToken(req.Token)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_or_expired_token"})
-		return
-	}
-	// Best-effort flip of users/{uid}.emailVerified. The mobile deep-link
-	// flow already does this from the client; this covers the
-	// "confirm in browser" path where no client session exists. Idempotent.
-	if err := setEmailVerified(c.Request.Context(), claims.UID); err != nil {
-		fmt.Println("verify-email firestore write failed:", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "write_failed"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "uid": claims.UID, "email": claims.Email})

@@ -3,9 +3,9 @@ import React from "react";
 export default function PrivacyPolicyJa() {
   return (
     <div id="lang-ja" className="lang-section">
-      <h1>CalorieSnap プライバシーポリシー</h1>
+      <h1>Gramix プライバシーポリシー</h1>
       <p className="updated"><em>最終更新日：2026年4月</em></p>
-      <p><strong>CalorieSnap</strong>（以下「アプリ」「当社」）をご利用いただきありがとうございます。本プライバシーポリシーでは、収集するデータ、その利用方法、およびお客様の権利について説明します。当社は一般データ保護規則（GDPR）の要件を遵守しています。</p>
+      <p><strong>Gramix</strong>（以下「アプリ」「当社」）をご利用いただきありがとうございます。本プライバシーポリシーでは、収集するデータ、その利用方法、およびお客様の権利について説明します。当社は一般データ保護規則（GDPR）の要件を遵守しています。</p>
       
       <h2>1. 収集するデータ</h2>
       <h3>1.1 アカウントデータ</h3>
@@ -120,7 +120,7 @@ export default function PrivacyPolicyJa() {
       
       <h2>9. お問い合わせおよびデータ管理者</h2>
       <p>プライバシーおよびデータ保護に関するご質問は、<a href="mailto:caloriesnap26@gmail.com">caloriesnap26@gmail.com</a> までお問い合わせください。</p>
-      <p>CalorieSnap アプリのデータ管理者は以下のとおりです：</p>
+      <p>Gramix アプリのデータ管理者は以下のとおりです：</p>
       <p>氏名：Roman Kharisov<br />所在地：スペイン、バレンシア</p>
     </div>
   );

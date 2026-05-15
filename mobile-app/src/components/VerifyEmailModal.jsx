@@ -7,28 +7,40 @@ import {
   getResendSecondsLeft,
   formatMMSS,
 } from "../utils/verifyCooldown";
+import { accountIdForFirebaseUid } from "../services/account";
+import "./VerifyEmailModal.css";
 
 const API_BASE = "http://51.20.191.109:8010/api";
 
-export default function VerifyEmailModal({ isOpen, email, uid, onVerified, onBack }) {
+export default function VerifyEmailModal({ isOpen, email, uid, initialError, onVerified, onBack }) {
   const { t } = useTranslation();
   const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
 
-  // Live-sync emailVerified across devices: when /api/verify-email writes
-  // the flag from any device, this snapshot fires here and dismisses.
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(initialError ? t("verification_send_failed") : "");
+  }, [isOpen, initialError, t]);
+
   useEffect(() => {
     if (!isOpen || !uid) return;
-    const unsub = onSnapshot(doc(db, "users", uid), (snap) => {
-      if (snap.exists() && snap.data().emailVerified === true) {
-        onVerified?.();
-      }
-    });
-    return () => unsub();
+    let unsub = null;
+    let cancelled = false;
+    accountIdForFirebaseUid(uid).then((accountId) => {
+      if (cancelled || !accountId) return;
+      unsub = onSnapshot(doc(db, "users", accountId), (snap) => {
+        if (snap.exists() && snap.data().emailVerified === true) {
+          onVerified?.();
+        }
+      });
+    }).catch(() => { /* ignore */ });
+    return () => {
+      cancelled = true;
+      try { unsub?.(); } catch { /* ignore */ }
+    };
   }, [isOpen, uid, onVerified]);
 
-  // Cooldown ticker
   useEffect(() => {
     if (!isOpen || !uid) return;
     const tick = () => setSecondsLeft(getResendSecondsLeft(uid));
@@ -64,63 +76,60 @@ export default function VerifyEmailModal({ isOpen, email, uid, onVerified, onBac
     }
   };
 
-  const resendDisabled = resending || secondsLeft > 0;
-  const resendLabel = secondsLeft > 0
-    ? t("resend_in", { time: formatMMSS(secondsLeft) })
-    : (resending ? t("loading") : t("resend_email"));
+  const ready = secondsLeft <= 0 && !resending;
 
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,0.78)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 8500, padding: 20,
-      }}
-    >
-      <div
-        style={{
-          background: "#1c1c1e", padding: "28px 22px", borderRadius: 16,
-          maxWidth: 360, width: "100%", color: "#fff", textAlign: "center",
-          boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-        }}
-      >
-        <div style={{ fontSize: 44, marginBottom: 8 }}>✉️</div>
-        <h3 style={{ margin: "0 0 10px 0", fontSize: 18 }}>
-          {t("verify_email_title")}
-        </h3>
-        <p style={{ color: "#bbb", fontSize: 14, lineHeight: 1.4, margin: "0 0 18px 0" }}>
+    <div className="verify-screen">
+      <div className="verify-blob" />
+
+      <div className="verify-topbar">
+        <button className="verify-back" onClick={onBack} aria-label="back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="verify-body">
+        <div className="verify-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0E1410" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="3" />
+            <path d="M3 7l9 6 9-6" />
+          </svg>
+        </div>
+
+        <h1 className="verify-title">{t("verify_email_title")}</h1>
+        <p className="verify-sub">
           {t("check_your_inbox")}
           <br />
-          <strong style={{ color: "#fff" }}>{email}</strong>
+          <strong>{email}</strong>
         </p>
 
-        {error && (
-          <p style={{ color: "#dd1510", fontSize: 13, margin: "0 0 12px 0" }}>{error}</p>
-        )}
+        <div className="verify-hint">{t("verify_hint")}</div>
 
+        {error && <p className="verify-error">{error}</p>}
+      </div>
+
+      <div className="verify-actions">
         <button
+          className={`verify-resend${ready ? "" : " is-cooling"}`}
           onClick={resend}
-          disabled={resendDisabled}
-          style={{
-            width: "100%", background: resendDisabled ? "#3a3a3c" : "#dd1510",
-            color: "#fff", border: "none",
-            padding: "12px", borderRadius: 8, fontSize: 15, fontWeight: 600,
-            marginBottom: 10, cursor: resendDisabled ? "default" : "pointer",
-            opacity: resendDisabled ? 0.85 : 1,
-          }}
+          disabled={!ready}
         >
-          {resendLabel}
-        </button>
-
-        <button
-          onClick={onBack}
-          style={{
-            width: "100%", background: "transparent", color: "#bbb",
-            border: "1px solid #3a3a3c", padding: "12px", borderRadius: 8,
-            fontSize: 15, fontWeight: 600, cursor: "pointer",
-          }}
-        >
-          {t("back")}
+          {ready ? (
+            <>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                <polyline points="21 3 21 8 16 8" />
+              </svg>
+              {t("resend_email")}
+            </>
+          ) : (
+            <>
+              <span className="verify-resend-label">{t("resend_email")}</span>
+              <span className="verify-resend-pill">{formatMMSS(secondsLeft)}</span>
+            </>
+          )}
         </button>
       </div>
     </div>

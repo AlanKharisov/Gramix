@@ -4,9 +4,16 @@ import { useTranslation } from "react-i18next";
 import { auth, db } from "./firebase-config";
 import { useSwipeNavigation } from "../hooks/useSwipeNavigation";
 import { useDailyQuota } from "../hooks/useDailyQuota";
-import { useEditQuota } from "../hooks/useEditQuota";
+import { useBackHandler } from "../hooks/useBackHandler";
 import { learnIngredients, learnIngredient } from "../services/productService";
-import { categorizeAndPatchMeal } from "../services/categoryService";
+import { categorizeAndPatchMeal, getIngredientName, getDishName } from "../services/categoryService";
+import { ensureAccount, getAccountId } from "../services/account";
+import {
+  trackAnalyzeRequest,
+  trackIngredientEdit,
+  trackMealAdded,
+  trackMealDeleted,
+} from "../services/userMetrics";
 import {
   collection,
   doc,
@@ -18,11 +25,15 @@ import {
 } from "firebase/firestore";
 import { CapacitorHttp } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
+import RingProgress from "../components/RingProgress";
+import BottomSheetPopup from "../components/BottomSheetPopup";
 import "./main.css";
-import errorPlateImg from "../assets/plate.png";
+import "./meal-detail.css";
+import "./onboarding.css";
+import errorPlateImg from "../assets/gramix.png";
 import customPenImg from "../assets/pencil.svg"; // Додано: шлях до вашого зображення
 
-const PAGE_ORDER = ["/main", "/stats", "/history"];
+const PAGE_ORDER = ["/main", "/stats"];
 
 const Icons = {
   Profile: () => (
@@ -47,10 +58,36 @@ const Icons = {
   ),
 };
 
+function aggregateIngredients(ingredients) {
+  const map = new Map();
+  for (const ing of ingredients || []) {
+    const key = (ing.name || "").trim().toLowerCase();
+    if (!key) continue;
+    if (!map.has(key)) {
+      map.set(key, { name: ing.name, weight: 0, calories: 0, cal: 0, protein: 0, p: 0, fat: 0, f: 0, carbs: 0, c: 0 });
+    }
+    const entry = map.get(key);
+    entry.weight += Number(ing.weight) || 0;
+    const cal = Number(ing.calories || ing.cal) || 0;
+    entry.calories += cal;
+    entry.cal += cal;
+    const p = Number(ing.protein || ing.p) || 0;
+    entry.protein += p;
+    entry.p += p;
+    const f = Number(ing.fat || ing.f) || 0;
+    entry.fat += f;
+    entry.f += f;
+    const c = Number(ing.carbs || ing.c) || 0;
+    entry.carbs += c;
+    entry.c += c;
+  }
+  return [...map.values()];
+}
+
 export default function MainPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
@@ -76,8 +113,8 @@ export default function MainPage() {
   const ingInputRef = React.useRef(null);
 
   const { canTakePhoto, incrementQuota, userLimit } = useDailyQuota();
-  const { canEdit, incrementEdit, editsLeft, editLimit } = useEditQuota();
-  const [showEditLimit, setShowEditLimit] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showAddSheet, setShowAddSheet] = useState(false);
   const analyzeAbortRef = React.useRef(null);
 
   const [dailyNorm, setDailyNorm] = useState({
@@ -95,8 +132,20 @@ export default function MainPage() {
 
   const f = (num) => Math.round(Number(num || 0) * 10) / 10;
   const getIconColor = (path) =>
-    location.pathname === path ? "#dd1510" : "#666";
+    location.pathname === path ? "var(--brand-mint)" : "var(--text-mute)";
   const swipeHandlers = useSwipeNavigation(location.pathname, showResult);
+
+  useBackHandler([
+    { when: () => fullscreenImage,                  do: () => setFullscreenImage(null) },
+    { when: () => confirmDeleteIngIndex !== null,   do: () => setConfirmDeleteIngIndex(null) },
+    { when: () => editingIngIndex !== null,         do: () => setEditingIngIndex(null) },
+    { when: () => showDeleteConfirm,                do: () => setShowDeleteConfirm(false) },
+    { when: () => showDailyLimit,                   do: () => setShowDailyLimit(false) },
+    { when: () => serverError,                      do: () => setServerError(false) },
+    { when: () => showAddSheet,                     do: () => setShowAddSheet(false) },
+    { when: () => showManualEntry,                  do: () => setShowManualEntry(false) },
+    { when: () => showResult,                       do: () => setShowResult(false) },
+  ]);
 
   const navWithDir = (to) => {
     const curr = PAGE_ORDER.indexOf(location.pathname);
@@ -114,9 +163,13 @@ export default function MainPage() {
     };
     setStatusBarStyle();
 
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) fetchUserData(user);
-      else navigate("/");
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        const accountId = await ensureAccount(user);
+        if (accountId) fetchUserData(accountId);
+      } else {
+        navigate("/");
+      }
     });
     return () => unsubscribe();
   }, [navigate]);
@@ -157,18 +210,20 @@ export default function MainPage() {
     setMealImagesCache((prev) => ({ ...prev, ...cache }));
   };
 
-  const fetchUserData = async (user) => {
+  const fetchUserData = async (accountId) => {
     try {
-      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (!accountId) accountId = await getAccountId();
+      if (!accountId) return;
+      const userDoc = await getDoc(doc(db, "users", accountId));
       if (userDoc.exists() && userDoc.data().dailyNorm)
         setDailyNorm(userDoc.data().dailyNorm);
       const snapshot = await getDocs(
-        collection(db, "users", user.uid, "meals"),
+        collection(db, "users", accountId, "meals"),
       );
       const allMeals = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
       const todayFiltered = allMeals.filter(
         (m) => new Date(m.date).toDateString() === new Date().toDateString(),
-      );
+      ).sort((a, b) => new Date(b.date) - new Date(a.date));
       setTodayMeals(todayFiltered);
       fetchTodayImages(todayFiltered);
       const ingSet = new Set();
@@ -212,7 +267,7 @@ export default function MainPage() {
       };
     });
 
-  const processImage = async (rawBase64) => {
+  const processImage = async (rawBase64, sourceMode = "photo") => {
     incrementQuota();
     setAnalyzing(true);
     setShowResult(false);
@@ -234,7 +289,14 @@ export default function MainPage() {
 
       const data = await response.json();
       if (response.ok) {
-        // ... (далі твоя логіка normalizedData, вона правильна)
+        const rawIngredients = (data.ingredients || []).map((ing) => ({
+          name: ing.name,
+          weight: Number(ing.weight_g || ing.weight || ing.grams || 0),
+          calories: Number(ing.calories || ing.cal || 0),
+          protein: Number(ing.protein || ing.p || 0),
+          fat: Number(ing.fat || ing.f || 0),
+          carbs: Number(ing.carbs || ing.c || 0),
+        }));
         const normalizedData = {
           ...data,
           name: data.dish_name || data.name || t("new_dish"),
@@ -243,15 +305,7 @@ export default function MainPage() {
           protein: Number(data.protein || 0),
           fat: Number(data.fat || 0),
           carbs: Number(data.carbs || 0),
-          ingredients: (data.ingredients || []).map((ing) => ({
-            name: ing.name,
-            // Перевіряємо всі можливі ключі для ваги
-            weight: Number(ing.weight_g || ing.weight || ing.grams || 0),
-            calories: Number(ing.calories || ing.cal || 0),
-            protein: Number(ing.protein || ing.p || 0),
-            fat: Number(ing.fat || ing.f || 0),
-            carbs: Number(ing.carbs || ing.c || 0),
-          })),
+          ingredients: aggregateIngredients(rawIngredients),
         };
         setSelectedMeal({
           ...normalizedData,
@@ -267,6 +321,7 @@ export default function MainPage() {
           normalizedData.ingredients,
           localStorage.getItem("caloriesnap_lang") || "ru",
         );
+        trackAnalyzeRequest(sourceMode);
       } else {
         setServerError(true);
       }
@@ -309,20 +364,31 @@ export default function MainPage() {
         ) {
           throw new Error("Unrecognized dish");
         }
-        setSelectedMeal({
+        const aggregated = aggregateIngredients(data.ingredients);
+        const mealData = {
           ...data,
+          ingredients: aggregated,
+          weight: Number(data.weight || 0),
+          calories: Number(data.calories || 0),
+          protein: Number(data.protein || 0),
+          fat: Number(data.fat || 0),
+          carbs: Number(data.carbs || 0),
+        };
+        setSelectedMeal({
+          ...mealData,
           image: null,
           id: Date.now().toString(),
-          originalData: data,
+          originalData: mealData,
           isNew: true,
         });
-        setInputWeight(data.weight.toString());
+        setInputWeight(String(mealData.weight));
         setInputName(data.name || t("new_dish"));
         setShowResult(true);
         learnIngredients(
-          data.ingredients,
+          aggregated,
           localStorage.getItem("caloriesnap_lang") || "ru",
         );
+        trackAnalyzeRequest("manual");
       } else {
         setServerError(true);
       }
@@ -369,12 +435,7 @@ export default function MainPage() {
   };
 
   const doRemoveIngredient = (indexToRemove) => {
-    if (!canEdit()) {
-      setConfirmDeleteIngIndex(null);
-      setShowEditLimit(true);
-      return;
-    }
-    incrementEdit();
+    trackIngredientEdit();
     const removedIng = selectedMeal.ingredients[indexToRemove];
     const updatedIngredients = selectedMeal.ingredients.filter(
       (_, idx) => idx !== indexToRemove,
@@ -508,14 +569,9 @@ export default function MainPage() {
       return;
     }
 
-    if (!canEdit()) {
-      setEditingIngIndex(null);
-      setShowEditLimit(true);
-      return;
-    }
     const lang = localStorage.getItem("caloriesnap_lang") || "ru";
     setEditingIngLoading(true);
-    await incrementEdit();
+    trackIngredientEdit();
     try {
       const response = await CapacitorHttp.post({
         url: `http://51.20.191.109:8010/api/analyze?t=${Date.now()}`,
@@ -586,11 +642,31 @@ export default function MainPage() {
 
   const saveMeal = async () => {
     if (!selectedMeal) return;
+
+    const aggregatedIngredients = (() => {
+      const map = new Map();
+      for (const ing of selectedMeal.ingredients || []) {
+        const key = (ing.name || "").trim().toLowerCase();
+        if (!key) continue;
+        if (!map.has(key)) {
+          map.set(key, { name: ing.name, weight: 0, cal: 0, p: 0, f: 0, c: 0 });
+        }
+        const entry = map.get(key);
+        entry.weight += Number(ing.weight) || 0;
+        entry.cal += Number(ing.calories || ing.cal) || 0;
+        entry.p += Number(ing.protein || ing.p) || 0;
+        entry.f += Number(ing.fat || ing.f) || 0;
+        entry.c += Number(ing.carbs || ing.c) || 0;
+      }
+      return [...map.values()];
+    })();
+
     try {
       const user = auth.currentUser;
+      const accountId = await getAccountId();
       const mealId =
         selectedMeal.id ||
-        doc(collection(db, "users", user.uid, "meals")).id;
+        doc(collection(db, "users", accountId, "meals")).id;
 
       const mealData = {
         id: mealId,
@@ -601,22 +677,18 @@ export default function MainPage() {
         carbs: f(selectedMeal.carbs),
         weight: f(selectedMeal.weight),
         date: selectedMeal.date || new Date().toISOString(),
-        ingredients:
-          selectedMeal.ingredients?.map((ing) => ({
-            name: ing.name,
-            weight: f(ing.weight),
-            // Беремо дані звідти, де вони є
-            cal: f(ing.calories || ing.cal),
-            p: f(ing.protein || ing.p),
-            f: f(ing.fat || ing.f),
-            c: f(ing.carbs || ing.c),
-            ...(ing.categoryKey ? { categoryKey: ing.categoryKey } : {}),
-            ...(ing.ingredientKey ? { ingredientKey: ing.ingredientKey } : {}),
-          })) || [],
+        ingredients: aggregatedIngredients.map((ing) => ({
+          name: ing.name,
+          weight: f(ing.weight),
+          cal: f(ing.cal),
+          p: f(ing.p),
+          f: f(ing.f),
+          c: f(ing.c),
+        })),
       };
 
       const batch = writeBatch(db);
-      batch.set(doc(db, "users", user.uid, "meals", mealId), mealData);
+      batch.set(doc(db, "users", accountId, "meals", mealId), mealData);
 
       const imageToSave = selectedMeal.image || mealImageSrc;
       if (imageToSave) {
@@ -628,16 +700,17 @@ export default function MainPage() {
       }
 
       await batch.commit();
+      if (selectedMeal.isNew) trackMealAdded();
       // Cache image locally so the meal card renders it immediately after refresh
       if (imageToSave) {
         setMealImagesCache((prev) => ({ ...prev, [mealId]: imageToSave }));
       }
       // Fire-and-forget: enrich saved meal with category/ingredient keys.
       const lang = localStorage.getItem("caloriesnap_lang") || "ru";
-      categorizeAndPatchMeal(user.uid, mealId, mealData.ingredients, lang).catch(
+      categorizeAndPatchMeal(accountId, mealId, mealData.ingredients, lang).catch(
         (e) => console.warn("categorizeAndPatchMeal failed", e)
       );
-      await fetchUserData(user);
+      await fetchUserData(accountId);
       setShowResult(false);
     } catch {
       alert(t("save_error"));
@@ -646,11 +719,16 @@ export default function MainPage() {
 
   const deleteMeal = async () => {
     if (!selectedMeal || selectedMeal.isNew) return;
-    if (!window.confirm(t("delete_confirm"))) return;
+    setShowDeleteConfirm(true);
+  };
+
+  const doDeleteMeal = async () => {
+    setShowDeleteConfirm(false);
     try {
-      const user = auth.currentUser;
-      await deleteDoc(doc(db, "users", user.uid, "meals", selectedMeal.id));
-      await fetchUserData(user);
+      const accountId = await getAccountId();
+      await deleteDoc(doc(db, "users", accountId, "meals", selectedMeal.id));
+      trackMealDeleted();
+      await fetchUserData(accountId);
       setShowResult(false);
     } catch {
       alert(t("delete_error"));
@@ -670,7 +748,8 @@ export default function MainPage() {
       const file = e.target.files[0];
       if (file) {
         const reader = new FileReader();
-        reader.onloadend = () => processImage(reader.result);
+        const mode = capture ? "photo" : "gallery";
+        reader.onloadend = () => processImage(reader.result, mode);
         reader.readAsDataURL(file);
       }
     };
@@ -683,7 +762,7 @@ export default function MainPage() {
   if (loading)
     return (
       <div className="page loading-screen">
-        <h2>CalorieSnap...</h2>
+        <h2>Gramix...</h2>
       </div>
     );
 
@@ -692,7 +771,7 @@ export default function MainPage() {
       <div className="main-phone scroll-container">
         <header className="main-header">
           <div className="main-header-text">
-            <span className="red-part">Calorie</span>Snap
+            <span className="red-part"><span className="mechanical-g">G</span>ramix</span>
           </div>
           <div
             className="main-profile-btn"
@@ -703,87 +782,94 @@ export default function MainPage() {
         </header>
 
         <main className="main-content">
-          <section className="daily-norm-card">
-            <h2 className="norm-title">
-              {t("daily_norm")}: {f(dailyNorm.calories)} {t("kcal")}
-            </h2>
-            <div
-              className={`progress-group ${dailyTotal.calories > dailyNorm.calories ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t("calories")}</span>
-                <span>
-                  {f(dailyTotal.calories)} / {f(dailyNorm.calories)} {t("kcal")}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill cal-fill"
-                  style={{
-                    width: `${calcPercent(dailyTotal.calories, dailyNorm.calories)}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-            <div
-              className={`progress-group ${dailyTotal.proteins > dailyNorm.proteins ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t("protein")}:</span>
-                <span>
-                  {f(dailyTotal.proteins)} / {f(dailyNorm.proteins)}{" "}
-                  {t("grams_unit")}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill pro-fill"
-                  style={{
-                    width: `${calcPercent(dailyTotal.proteins, dailyNorm.proteins)}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-            <div
-              className={`progress-group ${dailyTotal.fats > dailyNorm.fats ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t("fat")}:</span>
-                <span>
-                  {f(dailyTotal.fats)} / {f(dailyNorm.fats)} {t("grams_unit")}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill fat-fill"
-                  style={{
-                    width: `${calcPercent(dailyTotal.fats, dailyNorm.fats)}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-            <div
-              className={`progress-group ${dailyTotal.carbs > dailyNorm.carbs ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t("carbs")}:</span>
-                <span>
-                  {f(dailyTotal.carbs)} / {f(dailyNorm.carbs)} {t("grams_unit")}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill carb-fill"
-                  style={{
-                    width: `${calcPercent(dailyTotal.carbs, dailyNorm.carbs)}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-          </section>
+          {(() => {
+            const overKcal = dailyTotal.calories > dailyNorm.calories;
+            const remaining = Math.round(dailyNorm.calories - dailyTotal.calories);
+            const today = new Date();
+            const lang = (typeof navigator !== "undefined" && navigator.language) || "ru";
+            const dateLabel = today.toLocaleDateString(lang, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            });
+            const macros = [
+              { key: "p", label: t("protein"), val: dailyTotal.proteins, goal: dailyNorm.proteins, color: "var(--brand-lilac)" },
+              { key: "f", label: t("fat"),     val: dailyTotal.fats,     goal: dailyNorm.fats,     color: "var(--brand-coral)" },
+              { key: "c", label: t("carbs"),   val: dailyTotal.carbs,    goal: dailyNorm.carbs,    color: "var(--brand-peach)" },
+            ];
+            return (
+              <>
+                <div className="home-date-row">
+                  <div className="home-date-today">{t("today")}</div>
+                  <div className="home-date-main">{dateLabel}</div>
+                </div>
+
+                <section className="home-rings-card">
+                  <RingProgress
+                    size={180}
+                    stroke={10}
+                    value={dailyTotal.calories}
+                    max={dailyNorm.calories}
+                    color="var(--brand-mint)"
+                    pulse
+                  >
+                    <div className={`ring-kcal-eaten${overKcal ? " is-over" : ""}`}>
+                      {Math.round(dailyTotal.calories)}
+                    </div>
+                    <div className="ring-kcal-of">
+                      {t("of_kcal", { goal: Math.round(dailyNorm.calories) })}
+                    </div>
+                    <div className={`ring-kcal-rem${overKcal ? " is-over" : ""}`}>
+                      {overKcal
+                        ? t("kcal_excess", { n: Math.abs(remaining) })
+                        : t("kcal_left", { n: remaining })}
+                    </div>
+                  </RingProgress>
+
+                  <div className="home-mini-rings">
+                    {macros.map((m) => {
+                      const mOver = m.val > m.goal;
+                      return (
+                        <div key={m.key} className="home-mini-ring">
+                          <RingProgress
+                            size={72}
+                            stroke={5}
+                            value={m.val}
+                            max={m.goal}
+                            color={m.color}
+                            pulse
+                          >
+                            <div className={`mini-ring-val${mOver ? " is-over" : ""}`}>
+                              {Math.round(m.val)}
+                            </div>
+                            <div className="mini-ring-goal">
+                              / {Math.round(m.goal)}{t("grams_unit")}
+                            </div>
+                          </RingProgress>
+                          <div className="home-mini-label">{m.label}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </>
+            );
+          })()}
+
+          {todayMeals.length > 0 && (
+            <h3 className="meals-section-title">{t("meals_section")}</h3>
+          )}
 
           <section className="meals-list">
-            {todayMeals.map((meal) => (
+            {todayMeals.map((meal) => {
+              const mealDate = new Date(meal.date || Date.now());
+              const timeLabel = mealDate.toLocaleTimeString(undefined, {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              const ageHours = (Date.now() - mealDate.getTime()) / 3600_000;
+              const showImg = ageHours < 24 && mealImagesCache[meal.id];
+              return (
               <div
                 key={meal.id}
                 className="meal-card"
@@ -813,90 +899,156 @@ export default function MainPage() {
                 }}
               >
                 <img
-                  src={mealImagesCache[meal.id] || errorPlateImg}
+                  src={showImg ? mealImagesCache[meal.id] : errorPlateImg}
                   alt=""
                   className="meal-card-img"
                 />
                 <div className="meal-card-info">
-                  <h3>{meal.name}</h3>
-                  <p>
-                    {f(meal.calories)} {t("kcal")}
-                  </p>
+                  <div className="meal-card-row">
+                    <h3>{getDishName(meal.name, i18n.language)}</h3>
+                    <span className="meal-card-time">{timeLabel}</span>
+                  </div>
+                  <div className="meal-card-stats">
+                    <span className="meal-card-kcal">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2c1 4 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 1-5-3 2-5 5-5 8a8 8 0 1 0 16 0c0-6-5-8-8-12z" />
+                      </svg>
+                      {Math.round(meal.calories || 0)} {t("kcal")}
+                    </span>
+                    <span className="meal-card-dot" />
+                    <span className="meal-card-bju">
+                      <span className="meal-bju-item">
+                        <span className="meal-bju-dot" style={{ background: 'var(--brand-lilac)' }} />
+                        {t("protein_short")} {Math.round(meal.protein || meal.proteins || 0)}
+                      </span>
+                      <span className="meal-bju-item">
+                        <span className="meal-bju-dot" style={{ background: 'var(--brand-coral)' }} />
+                        {t("fat_short")} {Math.round(meal.fat || meal.fats || 0)}
+                      </span>
+                      <span className="meal-bju-item">
+                        <span className="meal-bju-dot" style={{ background: 'var(--brand-peach)' }} />
+                        {t("carbs_short")} {Math.round(meal.carbs || 0)}
+                      </span>
+                    </span>
+                  </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </section>
         </main>
 
-        <div className="fab-container">
-          <button
-            className="fab-btn pen"
-            onClick={() => {
-              if (!canTakePhoto()) {
-                setShowDailyLimit(true);
-                return;
-              }
-              navigate("/manual-entry");
-            }}
-          >
-            <img src={customPenImg} alt="Pen" />
-          </button>
-          <button
-            className="fab-btn camera"
-            onClick={() => handlePhotoUpload(true)}
-          >
-            <Icons.Camera />
-          </button>
-          <button
-            className="fab-btn gallery"
-            onClick={() => handlePhotoUpload(false)}
-          >
-            <Icons.Gallery />
-          </button>
-        </div>
+        <button
+          className="home-fab"
+          onClick={() => setShowAddSheet(true)}
+          aria-label={t("snap_food")}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14.5 4h-5L7 6.5H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 19.5h16a1.5 1.5 0 0 0 1.5-1.5V8A1.5 1.5 0 0 0 20 6.5h-3L14.5 4Z" />
+            <circle cx="12" cy="13" r="3.6" />
+          </svg>
+          <span className="home-fab-badge">+</span>
+        </button>
 
-        <nav className="main-bottom-nav">
-          <div className="nav-icon-wrapper" onClick={() => navWithDir("/main")}>
-            <svg
-              viewBox="0 0 24 24"
-              width="28"
-              height="28"
-              fill={getIconColor("/main")}
+        <nav className="home-tabbar">
+          <div className="home-tabbar-inner">
+            <button
+              className={`home-tab${location.pathname === "/main" ? " is-active" : ""}`}
+              onClick={() => navWithDir("/main")}
             >
-              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-            </svg>
-          </div>
-          <div
-            className="nav-icon-wrapper"
-            onClick={() => navWithDir("/stats")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="28"
-              height="28"
-              fill={getIconColor("/stats")}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2v-9z" />
+              </svg>
+              {location.pathname === "/main" && <span>{t("nav_home")}</span>}
+            </button>
+            <button
+              className={`home-tab${location.pathname === "/stats" ? " is-active" : ""}`}
+              onClick={() => navWithDir("/stats")}
             >
-              <path d="M5 9.2h3V19H5zM10.6 5h2.8V19h-2.8zm5.6 8H19v6h-2.8z" />
-            </svg>
-          </div>
-          <div
-            className="nav-icon-wrapper"
-            onClick={() => navWithDir("/history")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="28"
-              height="28"
-              fill={getIconColor("/history")}
-            >
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
-            </svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 20V10M12 20V4M19 20v-7" />
+              </svg>
+              {location.pathname === "/stats" && <span>{t("nav_stats")}</span>}
+            </button>
           </div>
         </nav>
 
+        {showAddSheet && (
+          <div className="add-sheet-backdrop" onClick={() => setShowAddSheet(false)}>
+            <div className="add-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="add-sheet-grip" />
+              <div className="add-sheet-title">{t("add_meal")}</div>
+
+              <button
+                className="add-sheet-row"
+                onClick={() => {
+                  setShowAddSheet(false);
+                  if (!canTakePhoto()) { setShowDailyLimit(true); return; }
+                  navigate("/manual-entry");
+                }}
+              >
+                <span className="add-sheet-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 4l6 6-11 11H3v-6L14 4z" />
+                  </svg>
+                </span>
+                <div className="add-sheet-text">
+                  <div className="add-sheet-row-title">{t("add_manually")}</div>
+                  <div className="add-sheet-row-sub">{t("manual_entry_sub")}</div>
+                </div>
+              </button>
+
+              <button
+                className="add-sheet-row"
+                onClick={() => {
+                  setShowAddSheet(false);
+                  if (!canTakePhoto()) { setShowDailyLimit(true); return; }
+                  handlePhotoUpload(false);
+                }}
+              >
+                <span className="add-sheet-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <circle cx="9" cy="10" r="1.6" />
+                    <path d="M21 15l-5-5-9 10" />
+                  </svg>
+                </span>
+                <div className="add-sheet-text">
+                  <div className="add-sheet-row-title">{t("from_gallery")}</div>
+                  <div className="add-sheet-row-sub">{t("from_gallery_sub")}</div>
+                </div>
+              </button>
+
+              <button
+                className="add-sheet-row"
+                onClick={() => {
+                  setShowAddSheet(false);
+                  if (!canTakePhoto()) { setShowDailyLimit(true); return; }
+                  handlePhotoUpload(true);
+                }}
+              >
+                <span className="add-sheet-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 6.5H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 19.5h16a1.5 1.5 0 0 0 1.5-1.5V8A1.5 1.5 0 0 0 20 6.5h-3L14.5 4Z" />
+                    <circle cx="12" cy="13" r="3.6" />
+                  </svg>
+                </span>
+                <div className="add-sheet-text">
+                  <div className="add-sheet-row-title">{t("take_photo")}</div>
+                  <div className="add-sheet-row-sub">{t("take_photo_sub")}</div>
+                </div>
+              </button>
+
+              <button className="add-sheet-cancel" onClick={() => setShowAddSheet(false)}>
+                {t("close")}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Analyzing spinner ── */}
         {analyzing && (
-          <div className="analyzing-overlay">
+          <div className="analyzing-overlay analyzing-overlay--fullscreen">
             <div className="loading-spinner"></div>
             <h2 className="analyzing-text">{t("analyzing")}</h2>
             <button className="analyzing-cancel-btn" onClick={cancelAnalysis}>
@@ -905,127 +1057,44 @@ export default function MainPage() {
           </div>
         )}
 
-        {/* ── Unrecognized dish error modal ── */}
-        {serverError && (
-          <div
-            className="analyzing-overlay"
-            onClick={() => setServerError(false)}
-          >
-            <div
-              className="error-modal-card"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="error-modal-logo">
-                <span style={{ color: "var(--text-primary)" }}>Calorie</span>
-                <span style={{ color: "#dd1510" }}>Snap</span>
-              </div>
-              <div className="error-circle-illustration">
-                <img
-                  src={errorPlateImg}
-                  alt="Не знайдено"
-                  className="error-stub-image"
-                />
-              </div>
-              <h3 className="error-modal-title">{t("unrecognized_dish")}</h3>
-              <button
-                className="error-ok-btn"
-                onClick={() => setServerError(false)}
-              >
-                {t("ok")}
-              </button>
-            </div>
-          </div>
-        )}
+        {/* ── Unrecognized dish error popup (bottom sheet) ── */}
+        <BottomSheetPopup
+          open={serverError}
+          onClose={() => setServerError(false)}
+          variant="error"
+          icon={
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+          }
+          title={t("popup_recognize_title")}
+          description={t("popup_recognize_desc")}
+          primaryLabel={t("popup_retry")}
+          onPrimary={() => setServerError(false)}
+          secondaryLabel={t("ok")}
+        />
 
-        {/* ── Daily photo limit modal ── */}
-        {showDailyLimit && (
-          <div
-            className="analyzing-overlay"
-            onClick={() => setShowDailyLimit(false)}
-          >
-            <div
-              className="error-modal-card"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="error-modal-logo">
-                <span style={{ color: "var(--text-primary)" }}>Calorie</span>
-                <span style={{ color: "#dd1510" }}>Snap</span>
-              </div>
-              <div className="error-circle-illustration">
-                <svg viewBox="0 0 96 96" width="96" height="96" fill="none">
-                  <circle
-                    cx="48"
-                    cy="48"
-                    r="46"
-                    stroke="#dd1510"
-                    strokeWidth="2.5"
-                    fill="#1c1c1e"
-                  />
-                  <text
-                    x="48"
-                    y="56"
-                    textAnchor="middle"
-                    fontSize="36"
-                    fill="#dd1510"
-                    fontWeight="bold"
-                  >
-                    {userLimit}
-                  </text>
-                  <path
-                    d="M30 70 Q48 60 66 70"
-                    stroke="#555"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
-              </div>
-              <h3 className="error-modal-title">{t("daily_limit_reached", { limit: userLimit })}</h3>
-              <button
-                className="error-ok-btn"
-                onClick={() => setShowDailyLimit(false)}
-              >
-                {t("ok")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Edit limit reached modal ── */}
-        {showEditLimit && (
-          <div
-            className="analyzing-overlay"
-            style={{ zIndex: 4200 }}
-            onClick={() => setShowEditLimit(false)}
-          >
-            <div
-              className="error-modal-card"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="error-modal-logo">
-                <span style={{ color: "var(--text-primary)" }}>Calorie</span>
-                <span style={{ color: "#dd1510" }}>Snap</span>
-              </div>
-              <div className="error-circle-illustration">
-                <svg viewBox="0 0 96 96" width="96" height="96" fill="none">
-                  <circle cx="48" cy="48" r="46" stroke="#dd1510" strokeWidth="2.5" fill="#1c1c1e" />
-                  <text x="48" y="56" textAnchor="middle" fontSize="36" fill="#dd1510" fontWeight="bold">
-                    {editLimit}
-                  </text>
-                </svg>
-              </div>
-              <h3 className="error-modal-title">
-                {t("edit_limit_reached", { limit: editLimit })}
-              </h3>
-              <button
-                className="error-ok-btn"
-                onClick={() => setShowEditLimit(false)}
-              >
-                {t("ok")}
-              </button>
-            </div>
-          </div>
-        )}
+        {/* ── Daily photo limit popup ── */}
+        <BottomSheetPopup
+          open={showDailyLimit}
+          onClose={() => setShowDailyLimit(false)}
+          variant="warning"
+          icon={
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          }
+          title={t("popup_photo_limit_title")}
+          description={t("popup_photo_limit_desc", { limit: userLimit })}
+          primaryLabel={t("add_manually")}
+          onPrimary={() => {
+            setShowDailyLimit(false);
+            navigate("/manual-entry");
+          }}
+          secondaryLabel={t("ok")}
+        />
 
         {/* ── Manual text entry modal ── */}
         {showManualEntry && (
@@ -1072,136 +1141,170 @@ export default function MainPage() {
             onTouchMove={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <div className="result-full-page">
-              <header className="sheet-header">
-                <div className="sheet-logo-center">
-                  <span className="red-part">Calorie</span>Snap
-                </div>
-                <button
-                  className="sheet-close"
-                  onClick={() => setShowResult(false)}
-                >
-                  ×
+            <div className="meal-detail-page">
+              {/* Hero photo with back button */}
+              <div className="md-hero">
+                {(selectedMeal.isNew ? selectedMeal.image : mealImageSrc) ? (
+                  <img
+                    src={selectedMeal.isNew ? selectedMeal.image : mealImageSrc}
+                    alt=""
+                    className="md-hero-img"
+                    onClick={() => setFullscreenImage(selectedMeal.isNew ? selectedMeal.image : mealImageSrc)}
+                  />
+                ) : (
+                  <div className="md-hero-placeholder">
+                    <div className="md-hero-placeholder-inner">
+                      <img src={errorPlateImg} alt="" className="me-photo-img" />
+                    </div>
+                  </div>
+                )}
+                <div className="md-hero-grad" />
+                <button className="md-back-btn" onClick={() => setShowResult(false)} aria-label="back">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
                 </button>
-              </header>
+              </div>
 
-              <div className="sheet-body">
-                <div className="sheet-top-info">
-                  {(selectedMeal.isNew ? selectedMeal.image : mealImageSrc) ? (
-                    <img
-                      src={selectedMeal.isNew ? selectedMeal.image : mealImageSrc}
-                      alt=""
-                      className="sheet-img"
-                      style={{ cursor: "zoom-in" }}
-                      onClick={() => setFullscreenImage(selectedMeal.isNew ? selectedMeal.image : mealImageSrc)}
-                    />
-                  ) : (
-                    <img
-                      src={errorPlateImg}
-                      alt="No photo"
-                      className="sheet-img"
-                    />
-                  )}
-                  <div className="sheet-main-stats">
-                    <input
-                      className="edit-name-input"
-                      value={inputName}
-                      onChange={(e) => setInputName(e.target.value)}
-                    />
-                    <h3 className="sheet-cals">
-                      {f(selectedMeal.calories)} {t("kcal")}
-                    </h3>
-                    <p className="sheet-macros-line">
-                      {t("weight")}: {f(selectedMeal.weight)} {t("grams_unit")}{" "}
-                      - {f(selectedMeal.calories)} {t("kcal")}
-                      <br />
-                      {t("protein")}: {f(selectedMeal.protein)}{" "}
-                      {t("grams_unit")} - {t("fat")}: {f(selectedMeal.fat)}{" "}
-                      {t("grams_unit")} - {t("carbs")}: {f(selectedMeal.carbs)}{" "}
-                      {t("grams_unit")}
-                    </p>
+              <div className="md-body">
+                {/* Title */}
+                <div className="md-title-block">
+                  <textarea
+                    className="md-title-input"
+                    value={inputName}
+                    onChange={(e) => setInputName(e.target.value)}
+                    rows={2}
+                  />
+                </div>
+
+                {/* Stat strip — calories left, weight right + 3 BJU pills */}
+                <div className="md-stat-strip">
+                  <div className="md-stat-row">
+                    <div className="md-stat-cell">
+                      <div className="md-stat-label">{t("calories")}</div>
+                      <div className="md-stat-cals">
+                        {Math.round(selectedMeal.calories || 0)}
+                        <span className="md-stat-unit"> {t("kcal")}</span>
+                      </div>
+                    </div>
+                    <div className="md-stat-cell md-stat-right">
+                      <div className="md-stat-label">{t("weight")}</div>
+                      <div className="md-stat-weight">
+                        {Math.round(selectedMeal.weight || 0)}
+                        <span className="md-stat-unit"> {t("grams_unit")}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="md-bju-pills">
+                    {[
+                      { k: "p", label: t("protein"), v: selectedMeal.protein, color: "var(--brand-lilac)" },
+                      { k: "f", label: t("fat"),     v: selectedMeal.fat,     color: "var(--brand-coral)" },
+                      { k: "c", label: t("carbs"),   v: selectedMeal.carbs,   color: "var(--brand-peach)" },
+                    ].map((m) => (
+                      <div key={m.k} className="md-bju-pill">
+                        <div className="md-bju-pill-head">
+                          <span className="md-bju-dot" style={{ background: m.color }} />
+                          <span className="md-bju-name">{m.label}</span>
+                        </div>
+                        <div className="md-bju-val">
+                          {Math.round(m.v || 0)}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="sheet-divider"></div>
-
-                <div className="weight-editor">
-                  <label>{t("exact_weight")}</label>
-                  <div className="editor-row">
+                {/* Compact weight editor */}
+                <div className="md-weight-editor">
+                  <span className="md-weight-label">{t("weight")}</span>
+                  <div className="md-weight-input">
                     <input
                       type="number"
                       value={inputWeight}
                       onChange={(e) => setInputWeight(e.target.value)}
                     />
-                    <button onClick={() => updateMealWeight(inputWeight)}>
-                      {t("recalculate")}
-                    </button>
+                    <span className="md-weight-input-unit">{t("grams_unit")}</span>
                   </div>
+                  <button className="md-recalc-btn" onClick={() => updateMealWeight(inputWeight)}>
+                    {t("recalculate")}
+                  </button>
                 </div>
 
-                <div className="ingredients-section">
-                  <h4>{t("ingredients")}</h4>
+                {/* Ingredients header + list */}
+                <div className="md-ing-header">
+                  <div className="md-ing-title">{t("ingredients")}</div>
+                  <button className="md-ing-add" onClick={addNewIngredient}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    {t("add_ingredient")}
+                  </button>
+                </div>
+
+                <div className="md-ing-list">
                   {selectedMeal.ingredients?.map((ing, i) => (
-                    <div key={i} className="ing-item">
-                      <div className="ing-item-info">
-                        <span className="ing-name">{ing.name}</span>
-                        <div className="ing-details">
-                          <p>
-                            {t("weight")}: {f(ing.weight)} {t("grams_unit")} -{" "}
-                            {f(ing.calories || ing.cal)} {t("kcal")}
-                          </p>
-                          <p>
-                            {t("protein")}: {f(ing.protein || ing.p)}{" "}
-                            {t("grams_unit")} - {t("fat")}:{" "}
-                            {f(ing.fat || ing.f)} {t("grams_unit")} -{" "}
-                            {t("carbs")}: {f(ing.carbs || ing.c)}{" "}
-                            {t("grams_unit")}
-                          </p>
+                    <div key={i} className="md-ing-card">
+                      <div className="md-ing-info">
+                        <div className="md-ing-name-row">
+                          <span className="md-ing-name">{getIngredientName(ing, i18n.language)}</span>
+                          <span className="md-ing-w">{Math.round(ing.weight || 0)} {t("grams_unit")}</span>
+                        </div>
+                        <div className="md-ing-meta">
+                          <span className="md-ing-kcal">
+                            {Math.round(ing.calories || ing.cal || 0)} {t("kcal")}
+                          </span>
+                        </div>
+                        <div className="md-ing-tags">
+                          {[
+                            { k: "p", v: ing.protein || ing.p || 0, color: "var(--brand-lilac)" },
+                            { k: "f", v: ing.fat || ing.f || 0,     color: "var(--brand-coral)" },
+                            { k: "c", v: ing.carbs || ing.c || 0,   color: "var(--brand-peach)" },
+                          ].map((x) => (
+                            <span key={x.k} className="md-ing-tag">
+                              <span className="md-ing-tag-dot" style={{ background: x.color }} />
+                              {x.k === "p" ? t("protein_short") : x.k === "f" ? t("fat_short") : t("carbs_short")} {Math.round(x.v)}
+                            </span>
+                          ))}
                         </div>
                       </div>
-                      <div className="ing-actions-col">
+                      <div className="md-ing-actions">
                         <button
-                          className="remove-ing-btn"
-                          onClick={() => removeIngredient(i)}
+                          className="md-ing-iconbtn"
+                          onClick={() => openIngredientEdit(i)}
+                          aria-label="edit"
                         >
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M14 4l6 6-11 11H3v-6L14 4z" />
                           </svg>
                         </button>
-                        <div className="ing-action-divider" />
                         <button
-                          className="edit-ing-btn"
-                          onClick={() => openIngredientEdit(i)}
+                          className="md-ing-iconbtn md-ing-delete-btn"
+                          onClick={() => removeIngredient(i)}
+                          aria-label="delete"
                         >
-                          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" />
                           </svg>
                         </button>
                       </div>
                     </div>
                   ))}
-                  <button className="me-add-ingredient-btn" style={{ marginTop: '8px' }} onClick={addNewIngredient}>
-                    + {t("add_ingredient")}
-                  </button>
                 </div>
+
               </div>
 
-              <div className="sheet-footer">
-                <div className="edits-left-badge">
-                  {t("edits_left", { left: editsLeft, limit: editLimit })}
-                </div>
-                <div className="action-buttons-row">
-                  {!selectedMeal.isNew && (
-                    <button className="delete-meal-btn-v2" onClick={deleteMeal}>
-                      {t("delete")}
-                    </button>
-                  )}
-                  <button className="save-btn-large" onClick={saveMeal}>
-                    {t("save")}
+              {/* Save dock */}
+              <div className="md-save-dock">
+                {!selectedMeal.isNew && (
+                  <button className="md-delete-btn" onClick={deleteMeal}>
+                    {t("delete")}
                   </button>
-                </div>
+                )}
+                <button className="md-save-btn" onClick={saveMeal}>
+                  {t("save")}
+                </button>
               </div>
-
             </div>
           </div>
         )}
@@ -1312,15 +1415,30 @@ export default function MainPage() {
         {/* ── Fullscreen photo popup ── */}
         {fullscreenImage && (
           <div className="photo-fullscreen-overlay" onClick={() => setFullscreenImage(null)}>
-            <button className="photo-fullscreen-close" onClick={() => setFullscreenImage(null)}>×</button>
-            <img
-              src={fullscreenImage}
-              alt=""
-              className="photo-fullscreen-img"
-              onClick={(e) => e.stopPropagation()}
-            />
+            <div className="photo-fullscreen-wrap" onClick={(e) => e.stopPropagation()}>
+              <img
+                src={fullscreenImage}
+                alt=""
+                className="photo-fullscreen-img"
+              />
+              <button
+                className="photo-fullscreen-close"
+                onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}
+              >×</button>
+            </div>
           </div>
         )}
+
+        <BottomSheetPopup
+          open={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          variant="warning"
+          title={t('delete_confirm')}
+          primaryLabel={t('delete')}
+          onPrimary={doDeleteMeal}
+          secondaryLabel={t('cancel')}
+          onSecondary={() => setShowDeleteConfirm(false)}
+        />
       </div>
     </div>
   );

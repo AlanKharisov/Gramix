@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: владеет ли auth-юзер документом users/{userId}.
+    // Поддерживает обе схемы во время миграции:
+    //   - legacy: doc-id == firebaseUid  (старая users/{uid})
+    //   - new:    doc-id это publicId, владелец проверяется по firebaseUid
+    function ownsUser(userId) {
+      return request.auth != null && (
+        request.auth.uid == userId
+        || (
+          exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.firebaseUid == request.auth.uid
+        )
+      );
+    }
+
+    // ── Профиль пользователя ────────────────────────────────────────────────
+    // premium-поля и blocked пишет ТОЛЬКО Admin SDK (RevenueCat webhook +
+    // Telegram /block в Cloud Functions). Клиент их читает, но не меняет.
+    match /users/{userId} {
+      // Read: владелец legacy- или new-документа.
+      allow read: if request.auth != null && (
+        request.auth.uid == userId
+        || (resource != null && resource.data.firebaseUid == request.auth.uid)
+      );
+
+      // Create: только новая схема — firebaseUid должен указывать на меня;
+      // премиум/блок-поля клиенту запрещены.
+      allow create: if request.auth != null
+        && request.resource.data.firebaseUid == request.auth.uid
+        && !request.resource.data.keys().hasAny(
+             ['premium','premiumPlan','premiumExpiresAt',
+              'photoLimit','editLimit','blocked']);
+
+      // Update: владелец legacy- или new-документа; премиум/блок-поля запрещены.
+      allow update: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || resource.data.firebaseUid == request.auth.uid
+        )
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+             ['premium','premiumPlan','premiumExpiresAt',
+              'photoLimit','editLimit','blocked']);
+
+      // Delete: разрешён только владельцу LEGACY-документа — это нужно для того,
+      // чтобы lazy-миграция в account.js могла снести старую uid-доку после
+      // копирования. Новые publicId-документы удаляет onUserDelete через
+      // Admin SDK (правила его не касаются).
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+
+      // Подколлекции пользователя — полный доступ владельцу обеих схем.
+      match /meals/{mealId} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /products/{productKey} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /normHistory/{dateKey} {
+        allow read, write: if ownsUser(userId);
+      }
+    }
+
+    // ── Маппинг firebaseUid → publicId ─────────────────────────────────────
+    // Каждый видит и пишет только свой entry. Удаляет onUserDelete (Admin SDK).
+    match /firebase_uid_index/{firebaseUid} {
+      allow read, create, update: if request.auth != null
+        && request.auth.uid == firebaseUid;
+      allow delete: if false;
+    }
+
+    // ── Глобальный счётчик publicId ────────────────────────────────────────
+    // Read+write для транзакции аллокации. Защита: только монотонный +1,
+    // чтобы никто не сбросил counter и не зацепил коллизию publicId.
+    match /counters/users {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.seq is int
+        && request.resource.data.seq == 1;
+      allow update: if request.auth != null
+        && request.resource.data.seq is int
+        && request.resource.data.seq == resource.data.seq + 1;
+      allow delete: if false;
+    }
+
+    // ── Фото блюд (плоская коллекция, владелец в поле userId — firebaseUid) ─
+    match /meal_images/{mealId} {
+      allow read, delete: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // ── Дневной счётчик квоты (per-device, общий между аккаунтами) ─────────
+    match /devices/{deviceId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // ── Админские коллекции — клиент сюда не лезет вообще ──────────────────
+    match /archived_users/{userId}/{path=**} {
+      allow read, write: if false;
+    }
+    match /billing_alerts/{markerId} {
+      allow read, write: if false;
+    }
+  }
+}

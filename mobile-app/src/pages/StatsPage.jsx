@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { auth, db } from "./firebase-config";
 import { useSwipeNavigation } from "../hooks/useSwipeNavigation";
+import { useBackHandler } from "../hooks/useBackHandler";
 import {
   collection,
   doc,
@@ -14,16 +15,29 @@ import {
 } from "firebase/firestore";
 // ВАЖЛИВО: Використовуємо наш ідеальний єдиний файл стилів!
 import "./main.css";
+import "./meal-detail.css";
 import "./stats.css";
-import errorPlateImg from "../assets/plate.png";
+import errorPlateImg from "../assets/gramix.png";
+import RingProgress from "../components/RingProgress";
 import {
   categorizeAndPatchMeal,
   runCategoryMigrationOnce,
   getCategoryName,
+  getIngredientName,
+  getDishName,
   UNCATEGORIZED,
 } from "../services/categoryService";
+import {
+  loadNormHistory,
+  ensureSeedNormHistory,
+  getNormForDate,
+  sumNormsForLastNDays,
+} from "../services/normHistory";
+import { ensureAccount, getAccountId } from "../services/account";
+import { trackMealAdded, trackMealDeleted } from "../services/userMetrics";
+import BottomSheetPopup from "../components/BottomSheetPopup";
 
-const PAGE_ORDER = ['/main', '/stats', '/history'];
+const PAGE_ORDER = ['/main', '/stats'];
 
 const Icons = {
   Profile: () => (
@@ -45,8 +59,6 @@ export default function StatsPage() {
 
   const { t, i18n } = useTranslation();
   const f = (num) => Math.round(Number(num || 0) * 10) / 10;
-  const getIconColor = (path) =>
-    location.pathname === path ? "#dd1510" : "#666";
 
   const [period, setPeriod] = useState("day");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -62,6 +74,8 @@ export default function StatsPage() {
     fats: 80,
     carbs: 300,
   });
+  const [normHistory, setNormHistory] = useState([]);
+  const [calendarExpanded, setCalendarExpanded] = useState(false);
   const [periodStats, setPeriodStats] = useState({
     calories: 0,
     proteins: 0,
@@ -76,6 +90,8 @@ export default function StatsPage() {
   // Стейт для оверлею (редагування/видалення)
   const [showResult, setShowResult] = useState(false);
   const [confirmDeleteIngIndex, setConfirmDeleteIngIndex] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [errorPopup, setErrorPopup] = useState(null); // string | null
 
   const swipeHandlers = useSwipeNavigation(location.pathname, showResult);
   const [selectedMeal, setSelectedMeal] = useState(null);
@@ -83,9 +99,47 @@ export default function StatsPage() {
   const [inputName, setInputName] = useState("");
   const [mealImageSrc, setMealImageSrc] = useState(null);
   const [expandedCats, setExpandedCats] = useState({});
+  // Drives ordering of categories and their ingredients (kept fixed since
+  // the legacy sort-menu UI was removed).
+  const sortMetric = "cal";
+  const [statsTab, setStatsTab] = useState("ingredients");
+  // Per-category metric selection for the K/Б/Ж/У dropdown shown inside each box.
+  const [catMetrics, setCatMetrics] = useState({});
+  const [openCatMetric, setOpenCatMetric] = useState(null);
+  const getCatMetric = (k) => catMetrics[k] || "cal";
+  const setCatMetric = (k, v) =>
+    setCatMetrics((prev) => ({ ...prev, [k]: v }));
+  const METRIC_INFO = {
+    cal: { short: "К", long: t("kcal"),    unit: t("kcal") },
+    p:   { short: t("protein_short"), long: t("protein"), unit: t("grams_unit") },
+    f:   { short: t("fat_short"),     long: t("fat"),     unit: t("grams_unit") },
+    c:   { short: t("carbs_short"),   long: t("carbs"),   unit: t("grams_unit") },
+  };
+  const metricValue = (obj, m) => {
+    if (m === "p") return obj.protein || obj.p || 0;
+    if (m === "f") return obj.fat || obj.f || 0;
+    if (m === "c") return obj.carbs || obj.c || 0;
+    return obj.calories || obj.cal || 0;
+  };
+
+  useBackHandler([
+    { when: () => confirmDeleteIngIndex !== null, do: () => setConfirmDeleteIngIndex(null) },
+    { when: () => showDeleteConfirm,              do: () => setShowDeleteConfirm(false) },
+    { when: () => !!errorPopup,                   do: () => setErrorPopup(null) },
+    { when: () => openCatMetric !== null,         do: () => setOpenCatMetric(null) },
+    { when: () => showResult,                     do: () => setShowResult(false) },
+  ]);
 
   const toggleCategory = (key) =>
     setExpandedCats((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const SORT_FIELDS = {
+    cal: { totalKey: "totalCalories", ingKey: "calories", labelKey: "calories", unit: t("kcal") },
+    p:   { totalKey: "totalProtein",  ingKey: "protein",  labelKey: "protein",  unit: t("grams_unit") },
+    f:   { totalKey: "totalFat",      ingKey: "fat",      labelKey: "fat",      unit: t("grams_unit") },
+    c:   { totalKey: "totalCarbs",    ingKey: "carbs",    labelKey: "carbs",    unit: t("grams_unit") },
+  };
+  const sortField = SORT_FIELDS[sortMetric] || SORT_FIELDS.cal;
 
   const categoryStats = useMemo(() => {
     const buckets = new Map();
@@ -114,24 +168,40 @@ export default function StatsPage() {
         b.totalFat += fGr;
         b.totalCarbs += c;
         b.totalWeight += w;
-        b.ingredients.push({
-          name: ing.name || "",
-          weight: w,
-          calories: cal,
-          protein: p,
-          fat: fGr,
-          carbs: c,
-        });
+        const ingKey = (ing.ingredientKey || ing.name || "").trim().toLowerCase().replace(/[.,;!?()]/g, "").replace(/\s+/g, " ");
+        const existing = b.ingredients.find(e => (e.ingredientKey || e.name || "").trim().toLowerCase().replace(/[.,;!?()]/g, "").replace(/\s+/g, " ") === ingKey);
+        if (existing) {
+          existing.weight += w;
+          existing.calories += cal;
+          existing.protein += p;
+          existing.fat += fGr;
+          existing.carbs += c;
+        } else {
+          b.ingredients.push({
+            name: ing.name || "",
+            ingredientKey: ing.ingredientKey || ingKey,
+            weight: w,
+            calories: cal,
+            protein: p,
+            fat: fGr,
+            carbs: c,
+          });
+        }
       }
     }
-    return [...buckets.values()].sort(
-      (a, b) => b.totalCalories - a.totalCalories,
-    );
-  }, [periodMeals]);
+    const totalKey = sortField.totalKey;
+    const ingKey = sortField.ingKey;
+    const out = [...buckets.values()];
+    out.forEach((b) => b.ingredients.sort((x, y) => (y[ingKey] || 0) - (x[ingKey] || 0)));
+    return out.sort((a, b) => (b[totalKey] || 0) - (a[totalKey] || 0));
+  }, [periodMeals, sortMetric]);
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) fetchUserData(user);
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        const accountId = await ensureAccount(user);
+        if (accountId) fetchUserData(accountId);
+      }
       else navigate("/");
     });
     return () => unsubscribe();
@@ -142,7 +212,7 @@ export default function StatsPage() {
       if (period === "day") generateCalendar(allMeals);
       loadStatsForPeriod(allMeals);
     }
-  }, [period, currentDate, selectedDay, allMeals, dailyNorm]);
+  }, [period, currentDate, selectedDay, allMeals, dailyNorm, normHistory, calendarExpanded]);
 
   const fetchMealImages = async (meals) => {
     if (!meals.length) return;
@@ -161,27 +231,40 @@ export default function StatsPage() {
     setMealImagesCache((prev) => ({ ...prev, ...cache }));
   };
 
-  const fetchUserData = async (user) => {
+  const fetchUserData = async (accountId) => {
     try {
-      const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (userDoc.exists() && userDoc.data().dailyNorm)
-        setDailyNorm(userDoc.data().dailyNorm);
+      if (!accountId) accountId = await getAccountId();
+      if (!accountId) return;
+      const userDoc = await getDoc(doc(db, "users", accountId));
+      const userDailyNorm = userDoc.exists() ? userDoc.data().dailyNorm : null;
+      if (userDailyNorm) setDailyNorm(userDailyNorm);
+
+      // Norm history (per-day снапшот рекомендованной нормы). Seed эффективен
+      // от epoch — обеспечивает корректное разрешение нормы для прошлых дней,
+      // даже если в истории появились записи позже.
+      try {
+        if (userDailyNorm) await ensureSeedNormHistory(accountId, userDailyNorm);
+        const history = await loadNormHistory(accountId);
+        setNormHistory(history);
+      } catch (e) {
+        console.warn("loadNormHistory failed", e);
+      }
 
       const snapshot = await getDocs(
-        collection(db, "users", user.uid, "meals"),
+        collection(db, "users", accountId, "meals"),
       );
       const meals = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
       setAllMeals(meals);
 
       // One-shot backfill of legacy meals (no categoryKey on ingredients).
-      // Runs at most once per user; gated by users/{uid}.categoryMigrationDone.
+      // Runs at most once per user; gated by users/{accountId}.categoryMigrationDone.
       const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
-      runCategoryMigrationOnce(user.uid, lang)
+      runCategoryMigrationOnce(accountId, lang)
         .then(async (res) => {
           if (res?.ran && res.updated > 0) {
             try {
               const reSnap = await getDocs(
-                collection(db, "users", user.uid, "meals"),
+                collection(db, "users", accountId, "meals"),
               );
               setAllMeals(reSnap.docs.map((d) => ({ ...d.data(), id: d.id })));
             } catch (e) {
@@ -234,44 +317,109 @@ export default function StatsPage() {
     fetchMealImages(sortedMeals);
   };
 
-  const generateCalendar = (mealsToProcess) => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const firstDayOfWeek = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+  const startOfWeek = (date) => {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    const dow = d.getDay() === 0 ? 6 : d.getDay() - 1; // Mon=0..Sun=6
+    d.setDate(d.getDate() - dow);
+    return d;
+  };
 
-    let days = [];
-    for (let i = 0; i < firstDayOfWeek; i++) days.push(null);
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-      const date = new Date(year, month, d);
-      const dayMeals = mealsToProcess.filter(
-        (m) => new Date(m.date).toDateString() === date.toDateString(),
-      );
-      const dayCals = dayMeals.reduce((s, m) => s + (m.calories || 0), 0);
-      let status =
-        dayMeals.length > 0
-          ? dayCals > dailyNorm.calories
-            ? "over"
-            : "good"
-          : "empty";
-      if (date > new Date()) status = "future";
-      days.push({ date, day: d, status });
+  const buildDayCell = (date, mealsToProcess) => {
+    const dayMeals = mealsToProcess.filter(
+      (m) => new Date(m.date).toDateString() === date.toDateString(),
+    );
+    const dayCals = dayMeals.reduce((s, m) => s + (m.calories || 0), 0);
+    const dayNormCals = getNormForDate(normHistory, date, dailyNorm).calories;
+    let status =
+      dayMeals.length > 0
+        ? dayCals > dayNormCals
+          ? "over"
+          : "good"
+        : "empty";
+    if (date > new Date()) status = "future";
+    return { date, day: date.getDate(), status };
+  };
+
+  const generateCalendar = (mealsToProcess) => {
+    if (calendarExpanded) {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const firstDayOfWeek = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+
+      let days = [];
+      for (let i = 0; i < firstDayOfWeek; i++) days.push(null);
+      for (let d = 1; d <= lastDay.getDate(); d++) {
+        days.push(buildDayCell(new Date(year, month, d), mealsToProcess));
+      }
+      setCalendarDays(days);
+    } else {
+      const start = startOfWeek(currentDate);
+      let days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        days.push(buildDayCell(d, mealsToProcess));
+      }
+      setCalendarDays(days);
     }
-    setCalendarDays(days);
+  };
+
+  const stepCalendar = (delta) => {
+    if (calendarExpanded) {
+      setCurrentDate(
+        new Date(
+          currentDate.getFullYear(),
+          currentDate.getMonth() + delta,
+          1,
+        ),
+      );
+    } else {
+      const d = new Date(currentDate);
+      d.setDate(currentDate.getDate() + delta * 7);
+      setCurrentDate(d);
+    }
+  };
+
+  const calendarTitle = () => {
+    if (calendarExpanded) {
+      return (
+        currentDate.toLocaleString(i18n.language, { month: "long" }) +
+        " " +
+        currentDate.getFullYear()
+      );
+    }
+    const start = startOfWeek(currentDate);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const fmt = (d) =>
+      d.toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
+    return `${fmt(start)} – ${fmt(end)}`;
   };
 
   const calcPercent = (curr, max) =>
     max === 0 ? 0 : Math.min((curr / max) * 100, 100);
-  const getMultiplier = () =>
-    period === "week"
-      ? 7
-      : period === "month"
-        ? 30
-        : period === "year"
-          ? 365
-          : 1;
-  const targetCals = f(dailyNorm.calories * getMultiplier());
+  const periodGoals = useMemo(() => {
+    if (period === "day") {
+      return getNormForDate(normHistory, selectedDay.date, dailyNorm);
+    }
+    const days = period === "week" ? 7 : period === "month" ? 30 : 365;
+    return sumNormsForLastNDays(normHistory, days, new Date(), dailyNorm);
+  }, [period, selectedDay.date, normHistory, dailyNorm]);
+  const targetCals = f(periodGoals.calories);
+  const calGoal = periodGoals.calories;
+  const proGoal = periodGoals.proteins;
+  const fatGoal = periodGoals.fats;
+  const carbGoal = periodGoals.carbs;
+  const overKcal = periodStats.calories > calGoal;
+  const remaining = Math.round(calGoal - periodStats.calories);
+  const macros = [
+    { key: "p", label: t("protein"), val: periodStats.proteins, goal: proGoal,  color: "var(--brand-lilac)" },
+    { key: "f", label: t("fat"),     val: periodStats.fats,     goal: fatGoal,  color: "var(--brand-coral)" },
+    { key: "c", label: t("carbs"),   val: periodStats.carbs,    goal: carbGoal, color: "var(--brand-peach)" },
+  ];
 
   // ===== ЛОГІКА ОВЕРЛЕЮ (Редагування/Видалення) =====
   const openMealDetails = async (meal) => {
@@ -368,9 +516,10 @@ export default function StatsPage() {
     if (!selectedMeal) return;
     try {
       const user = auth.currentUser;
+      const accountId = await getAccountId();
       const mealId =
         selectedMeal.id ||
-        doc(collection(db, "users", user.uid, "meals")).id;
+        doc(collection(db, "users", accountId, "meals")).id;
 
       const mealData = {
         id: mealId,
@@ -395,7 +544,7 @@ export default function StatsPage() {
       };
 
       const batch = writeBatch(db);
-      batch.set(doc(db, "users", user.uid, "meals", mealId), mealData);
+      batch.set(doc(db, "users", accountId, "meals", mealId), mealData);
 
       if (mealImageSrc) {
         batch.set(doc(db, "meal_images", mealId), {
@@ -406,28 +555,34 @@ export default function StatsPage() {
       }
 
       await batch.commit();
+      if (selectedMeal.isNew) trackMealAdded();
       // Fire-and-forget: enrich saved meal with category/ingredient keys.
       const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
-      categorizeAndPatchMeal(user.uid, mealId, mealData.ingredients, lang).catch(
+      categorizeAndPatchMeal(accountId, mealId, mealData.ingredients, lang).catch(
         (e) => console.warn("categorizeAndPatchMeal failed", e)
       );
-      await fetchUserData(user); // Перезавантажуємо дані, щоб змінити статистику
+      await fetchUserData(accountId); // Перезавантажуємо дані, щоб змінити статистику
       setShowResult(false);
     } catch {
-      alert(t('save_error'));
+      setErrorPopup(t('save_error'));
     }
   };
 
-  const deleteMeal = async () => {
+  const deleteMeal = () => {
     if (!selectedMeal) return;
-    if (!window.confirm(t('delete_confirm'))) return;
+    setShowDeleteConfirm(true);
+  };
+
+  const doDeleteMeal = async () => {
+    setShowDeleteConfirm(false);
     try {
-      const user = auth.currentUser;
-      await deleteDoc(doc(db, "users", user.uid, "meals", selectedMeal.id));
-      await fetchUserData(user); // Перезавантажуємо дані
+      const accountId = await getAccountId();
+      await deleteDoc(doc(db, "users", accountId, "meals", selectedMeal.id));
+      trackMealDeleted();
+      await fetchUserData(accountId);
       setShowResult(false);
     } catch {
-      alert(t('delete_error'));
+      setErrorPopup(t('delete_error'));
     }
   };
 
@@ -444,7 +599,7 @@ export default function StatsPage() {
         {/* Використовуємо єдиний клас шапки */}
         <header className="main-header">
           <div className="main-header-text">
-            <span className="red-part">Calorie</span>Snap
+            <span className="red-part"><span className="mechanical-g">G</span>ramix</span>
           </div>
           <div
             className="main-profile-btn"
@@ -455,7 +610,7 @@ export default function StatsPage() {
         </header>
 
         <div className="stats-content">
-          <div className="period-selector">
+<div className="period-selector">
             {["day", "week", "month", "year"].map((p) => (
               <button
                 key={p}
@@ -470,37 +625,32 @@ export default function StatsPage() {
           {period === "day" && (
             <div className="calendar-card">
               <div className="calendar-nav">
-                <h3 style={{ textTransform: 'capitalize' }}>
-                  {currentDate.toLocaleString(i18n.language, { month: "long" })}{" "}
-                  {currentDate.getFullYear()}
-                </h3>
+                <button
+                  type="button"
+                  className="calendar-toggle"
+                  onClick={() => setCalendarExpanded((v) => !v)}
+                  aria-expanded={calendarExpanded}
+                >
+                  <span style={{ textTransform: 'capitalize' }}>
+                    {calendarTitle()}
+                  </span>
+                  <svg
+                    className={`calendar-chev ${calendarExpanded ? 'open' : ''}`}
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
                 <div className="nav-btns">
-                  <button
-                    onClick={() =>
-                      setCurrentDate(
-                        new Date(
-                          currentDate.getFullYear(),
-                          currentDate.getMonth() - 1,
-                          1,
-                        ),
-                      )
-                    }
-                  >
-                    {"<"}
-                  </button>
-                  <button
-                    onClick={() =>
-                      setCurrentDate(
-                        new Date(
-                          currentDate.getFullYear(),
-                          currentDate.getMonth() + 1,
-                          1,
-                        ),
-                      )
-                    }
-                  >
-                    {">"}
-                  </button>
+                  <button onClick={() => stepCalendar(-1)}>{"<"}</button>
+                  <button onClick={() => stepCalendar(1)}>{">"}</button>
                 </div>
               </div>
               <div className="calendar-grid">
@@ -524,260 +674,368 @@ export default function StatsPage() {
             </div>
           )}
 
-          <section className="daily-norm-card">
-            <h2 className="norm-title">{t('period_norm')}: {targetCals} {t('kcal')}</h2>
-
-            <div
-              className={`progress-group ${periodStats.calories > targetCals ? "is-over" : ""}`}
+          <section className="home-rings-card stats-rings-card">
+            <RingProgress
+              size={180}
+              stroke={10}
+              value={periodStats.calories}
+              max={calGoal}
+              color="var(--brand-mint)"
+              pulse
             >
-              <div className="macro-info">
-                <span>{t('calories')}:</span>
-                <span>
-                  {f(periodStats.calories)} / {targetCals} {t('kcal')}
-                </span>
+              <div className={`ring-kcal-eaten${overKcal ? " is-over" : ""}`}>
+                {Math.round(periodStats.calories)}
               </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill cal-fill"
-                  style={{
-                    width: `${calcPercent(periodStats.calories, targetCals)}%`,
-                  }}
-                ></div>
+              <div className="ring-kcal-of">
+                {t("of_kcal", { goal: Math.round(calGoal) })}
               </div>
-            </div>
+              <div className={`ring-kcal-rem${overKcal ? " is-over" : ""}`}>
+                {overKcal
+                  ? t("kcal_excess", { n: Math.abs(remaining) })
+                  : t("kcal_left", { n: remaining })}
+              </div>
+            </RingProgress>
 
-            <div
-              className={`progress-group ${periodStats.proteins > dailyNorm.proteins * getMultiplier() ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t('protein')}:</span>
-                <span>
-                  {f(periodStats.proteins)} /{" "}
-                  {f(dailyNorm.proteins * getMultiplier())} {t('grams_unit')}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill pro-fill"
-                  style={{
-                    width: `${calcPercent(periodStats.proteins, dailyNorm.proteins * getMultiplier())}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-
-            <div
-              className={`progress-group ${periodStats.fats > dailyNorm.fats * getMultiplier() ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t('fat')}:</span>
-                <span>
-                  {f(periodStats.fats)} / {f(dailyNorm.fats * getMultiplier())}{" "}
-                  {t('grams_unit')}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill fat-fill"
-                  style={{
-                    width: `${calcPercent(periodStats.fats, dailyNorm.fats * getMultiplier())}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-
-            <div
-              className={`progress-group ${periodStats.carbs > dailyNorm.carbs * getMultiplier() ? "is-over" : ""}`}
-            >
-              <div className="macro-info">
-                <span>{t('carbs')}:</span>
-                <span>
-                  {f(periodStats.carbs)} /{" "}
-                  {f(dailyNorm.carbs * getMultiplier())} {t('grams_unit')}
-                </span>
-              </div>
-              <div className="progress-bg">
-                <div
-                  className="progress-fill carb-fill"
-                  style={{
-                    width: `${calcPercent(periodStats.carbs, dailyNorm.carbs * getMultiplier())}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-          </section>
-
-          {categoryStats.length > 0 && (
-            <section className="category-breakdown">
-              <h2 className="cat-section-title">{t('by_category')}</h2>
-              {categoryStats.map((cat) => {
-                const isOpen = !!expandedCats[cat.categoryKey];
-                const displayName =
-                  cat.categoryKey === UNCATEGORIZED
-                    ? t('uncategorized')
-                    : getCategoryName(cat.categoryKey, i18n.language);
+            <div className="home-mini-rings">
+              {macros.map((m) => {
+                const mOver = m.val > m.goal;
                 return (
-                  <div
-                    key={cat.categoryKey}
-                    className={`cat-row ${isOpen ? 'open' : ''}`}
-                  >
-                    <button
-                      className="cat-header"
-                      onClick={() => toggleCategory(cat.categoryKey)}
+                  <div key={m.key} className="home-mini-ring">
+                    <RingProgress
+                      size={72}
+                      stroke={5}
+                      value={m.val}
+                      max={m.goal}
+                      color={m.color}
+                      pulse
                     >
-                      <div className="cat-header-left">
-                        <span className={`cat-chevron ${isOpen ? 'open' : ''}`}>›</span>
-                        <span className="cat-name">{displayName}</span>
+                      <div className={`mini-ring-val${mOver ? " is-over" : ""}`}>
+                        {Math.round(m.val)}
                       </div>
-                      <div className="cat-header-right">
-                        <span className="cat-cals">
-                          {f(cat.totalCalories)} {t('kcal')}
-                        </span>
+                      <div className="mini-ring-goal">
+                        / {Math.round(m.goal)}{t("grams_unit")}
                       </div>
-                    </button>
-                    {isOpen && (
-                      <div className="cat-body">
-                        <div className="cat-macros">
-                          <span>{t('protein_short')}: {f(cat.totalProtein)}</span>
-                          <span>{t('fat_short')}: {f(cat.totalFat)}</span>
-                          <span>{t('carbs_short')}: {f(cat.totalCarbs)}</span>
-                          <span>{f(cat.totalWeight)} {t('grams_unit')}</span>
-                        </div>
-                        <ul className="cat-ing-list">
-                          {cat.ingredients.map((ing, i) => (
-                            <li key={i} className="cat-ing-item">
-                              <span className="cat-ing-name">{ing.name}</span>
-                              <span className="cat-ing-meta">
-                                {f(ing.weight)} {t('grams_unit')} · {f(ing.calories)} {t('kcal')}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                    </RingProgress>
+                    <div className="home-mini-label">{m.label}</div>
                   </div>
                 );
               })}
-            </section>
-          )}
+            </div>
+          </section>
 
-          {periodMeals.length > 0 && (
-            <div className="meals-list">
-              {periodMeals.map((meal, index) => (
-                <div
-                  key={index}
-                  className="meal-card"
-                  onClick={() => openMealDetails(meal)}
-                >
-                  <img
-                    src={mealImagesCache[meal.id] || errorPlateImg}
-                    alt=""
-                    className="meal-card-img"
-                  />
-                  <div className="meal-card-info">
-                    <h3>{meal.name}</h3>
-                    <p>{f(meal.calories)} {t('kcal')}</p>
-                  </div>
+          <div className="stats-tabs">
+            <button
+              className={`stats-tab ${statsTab === "ingredients" ? "is-active" : ""}`}
+              onClick={() => setStatsTab("ingredients")}
+            >
+              {t("ingredients")}
+            </button>
+            <button
+              className={`stats-tab ${statsTab === "dishes" ? "is-active" : ""}`}
+              onClick={() => setStatsTab("dishes")}
+            >
+              {t("dishes")}
+            </button>
+          </div>
+
+          {statsTab === "ingredients" && categoryStats.length > 0 && (
+          <section className="category-breakdown">
+            {categoryStats.map((cat) => {
+              const isOpen = !!expandedCats[cat.categoryKey];
+              const displayName =
+                cat.categoryKey === UNCATEGORIZED
+                  ? t('uncategorized')
+                  : getCategoryName(cat.categoryKey, i18n.language);
+              const m = getCatMetric(cat.categoryKey);
+              const dropdownOpen = openCatMetric === cat.categoryKey;
+              return (
+                <div key={cat.categoryKey} className={`cat-row ${isOpen ? 'open' : ''}`}>
+                  <button className="cat-header" onClick={() => toggleCategory(cat.categoryKey)}>
+                    <div className="cat-header-left">
+                      <span className={`cat-chevron ${isOpen ? 'open' : ''}`}>›</span>
+                      <span className="cat-name">{displayName}</span>
+                    </div>
+<div className="cat-header-right">
+                        <span className="cat-cals-total">{Math.round(cat.totalCalories)} {t('kcal')}</span>
+                      </div>
+                  </button>
+                  {isOpen && (
+                    <div className="cat-body">
+                      <div className="cat-summary-row">
+                        <div className="cat-summary-left">
+                          <div className="cat-macro-item p">
+                            <span className="cat-macro-dot-small" />
+                            <span className="cat-macro-label">{t('protein_short')}</span>
+                            <span className="cat-macro-val">{Math.round(cat.totalProtein)}{t('grams_unit')}</span>
+                          </div>
+                          <div className="cat-macro-item f">
+                            <span className="cat-macro-dot-small" />
+                            <span className="cat-macro-label">{t('fat_short')}</span>
+                            <span className="cat-macro-val">{Math.round(cat.totalFat)}{t('grams_unit')}</span>
+                          </div>
+                          <div className="cat-macro-item c">
+                            <span className="cat-macro-dot-small" />
+                            <span className="cat-macro-label">{t('carbs_short')}</span>
+                            <span className="cat-macro-val">{Math.round(cat.totalCarbs)}{t('grams_unit')}</span>
+                          </div>
+                        </div>
+                        <div className="cat-summary-right">
+                          <span className="cat-total-weight">{Math.round(cat.totalWeight)} {t('grams_unit')}</span>
+                        </div>
+                      </div>
+                      <div className="cat-ing-table">
+                        <div className="cat-ing-th">
+                          <span>{t('ingredients')}</span>
+                          <span className="th-weight">{t('weight')}</span>
+                          <div className={`cat-kbju-dropdown ${dropdownOpen ? 'open' : ''}`}>
+                            <button
+                              type="button"
+                              className="cat-kbju-dropdown-trigger"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenCatMetric(dropdownOpen ? null : cat.categoryKey);
+                              }}
+                            >
+                              <span className="cat-kbju-dropdown-label">{METRIC_INFO[m].long}</span>
+                              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="6 9 12 15 18 9" />
+                              </svg>
+                            </button>
+                            {dropdownOpen && (
+                              <>
+                                <div className="cat-kbju-overlay" onClick={(e) => { e.stopPropagation(); setOpenCatMetric(null); }} />
+                                <div className="cat-kbju-menu">
+                                  {['cal', 'p', 'f', 'c'].map((k) => (
+                                    <button
+                                      key={k}
+                                      type="button"
+                                      className={`cat-kbju-item ${m === k ? 'active' : ''}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setCatMetric(cat.categoryKey, k);
+                                        setOpenCatMetric(null);
+                                      }}
+                                    >
+                                      {METRIC_INFO[k].long}
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {cat.ingredients.map((ing, idx) => (
+                          <div key={idx} className="cat-ing-row">
+                            <span className="cat-ing-name">{getIngredientName(ing, i18n.language)}</span>
+                            <span className="cat-ing-w">{Math.round(ing.weight)}</span>
+                            <span className={`cat-ing-macro ${m}`}>
+                              {Math.round(metricValue(ing, m))}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+              );
+            })}
+          </section>
+        )}
+
+        {statsTab === "dishes" && periodMeals.length > 0 && (
+            <div className="stats-meals-list">
+              {periodMeals.map((meal, index) => {
+                const d = new Date(meal.date || Date.now());
+                const showFullDate = period !== 'day';
+                return (
+                  <article
+                    key={meal.id || index}
+                    className="stats-meal-card"
+                    onClick={() => openMealDetails(meal)}
+                  >
+                    <img
+                      src={(mealImagesCache[meal.id] && mealImagesCache[meal.id].length > 0) ? mealImagesCache[meal.id] : errorPlateImg}
+                      alt=""
+                      className="stats-meal-img"
+                    />
+                    <div className="stats-meal-body">
+                      <h4 className="stats-meal-name">{getDishName(meal.name, i18n.language)}</h4>
+                      <div className="stats-meal-meta">
+                        <span className="stats-meal-cals">{f(meal.calories)} {t('kcal')}</span>
+                        {meal.weight ? (
+                          <span className="stats-meal-weight">
+                            · {f(meal.weight)} {t('grams_unit')}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="stats-meal-time">
+                      {showFullDate && (
+                        <div className="stats-meal-date">
+                          {d.toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
+                        </div>
+                      )}
+                      <div className="stats-meal-clock">
+                        {d.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
 
-        <nav className="main-bottom-nav">
-          <div className="nav-icon-wrapper" onClick={() => navWithDir("/main")}>
-            <svg viewBox="0 0 24 24" width="28" height="28" fill={getIconColor("/main")}>
-              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-            </svg>
-          </div>
-          <div className="nav-icon-wrapper" onClick={() => navWithDir("/stats")}>
-            <svg viewBox="0 0 24 24" width="28" height="28" fill={getIconColor("/stats")}>
-              <path d="M5 9.2h3V19H5zM10.6 5h2.8V19h-2.8zm5.6 8H19v6h-2.8z" />
-            </svg>
-          </div>
-          <div className="nav-icon-wrapper" onClick={() => navWithDir("/history")}>
-            <svg viewBox="0 0 24 24" width="28" height="28" fill={getIconColor("/history")}>
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
-            </svg>
+        <nav className="home-tabbar">
+          <div className="home-tabbar-inner">
+            <button
+              className={`home-tab${location.pathname === "/main" ? " is-active" : ""}`}
+              onClick={() => navWithDir("/main")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2v-9z" />
+              </svg>
+              {location.pathname === "/main" && <span>{t("nav_home")}</span>}
+            </button>
+            <button
+              className={`home-tab${location.pathname === "/stats" ? " is-active" : ""}`}
+              onClick={() => navWithDir("/stats")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 20V10M12 20V4M19 20v-7" />
+              </svg>
+              {location.pathname === "/stats" && <span>{t("nav_stats")}</span>}
+            </button>
           </div>
         </nav>
 
-        {/* ОВЕРЛЕЙ ДЛЯ РЕДАГУВАННЯ СТРАВИ */}
+        {/* Meal detail overlay — same layout as MainPage */}
         {showResult && selectedMeal && (
-          <div className="result-overlay-full" onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
-            <div className="result-full-page">
-              <header className="sheet-header">
-                <div className="sheet-logo-center">
-                  <span className="red-part">Calorie</span>Snap
-                </div>
-                <button
-                  className="sheet-close"
-                  onClick={() => setShowResult(false)}
-                >
-                  ×
+          <div
+            className="result-overlay-full"
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="meal-detail-page">
+              <div className="md-hero">
+                {mealImageSrc && mealImageSrc.length > 0 ? (
+                  <img src={mealImageSrc} alt="" className="md-hero-img" />
+                ) : (
+                  <div className="md-hero-placeholder">
+                    <div className="md-hero-placeholder-inner">
+                      <img src={errorPlateImg} alt="" className="me-photo-img" />
+                    </div>
+                  </div>
+                )}
+                <div className="md-hero-grad" />
+                <button className="md-back-btn" onClick={() => setShowResult(false)} aria-label="back">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
                 </button>
-              </header>
+              </div>
 
-              <div className="sheet-body">
-                <div className="sheet-top-info">
-                  <img
-                    src={mealImageSrc || errorPlateImg}
-                    alt=""
-                    className="sheet-img"
+              <div className="md-body">
+                <div className="md-title-block">
+                  <textarea
+                    className="md-title-input"
+                    value={inputName}
+                    onChange={(e) => setInputName(e.target.value)}
+                    rows={2}
                   />
-                  <div className="sheet-main-stats">
-                    <input
-                      className="edit-name-input"
-                      value={inputName}
-                      onChange={(e) => setInputName(e.target.value)}
-                    />
-                    <h3 className="sheet-cals">
-                      {f(selectedMeal.calories)} {t('kcal')}
-                    </h3>
-                    <p className="sheet-macros-line">
-                      {t('weight')}: {f(selectedMeal.weight)} {t('grams_unit')} - {f(selectedMeal.calories)} {t('kcal')}<br/>{t('protein')}: {f(selectedMeal.protein)} {t('grams_unit')} - {t('fat')}: {f(selectedMeal.fat)} {t('grams_unit')} - {t('carbs')}: {f(selectedMeal.carbs)} {t('grams_unit')}
-                    </p>
+                </div>
+
+                <div className="md-stat-strip">
+                  <div className="md-stat-row">
+                    <div className="md-stat-cell">
+                      <div className="md-stat-label">{t("calories")}</div>
+                      <div className="md-stat-cals">
+                        {Math.round(selectedMeal.calories || 0)}
+                        <span className="md-stat-unit"> {t("kcal")}</span>
+                      </div>
+                    </div>
+                    <div className="md-stat-cell md-stat-right">
+                      <div className="md-stat-label">{t("weight")}</div>
+                      <div className="md-stat-weight">
+                        {Math.round(selectedMeal.weight || 0)}
+                        <span className="md-stat-unit"> {t("grams_unit")}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="md-bju-pills">
+                    {[
+                      { k: "p", label: t("protein"), v: selectedMeal.protein, color: "var(--brand-lilac)" },
+                      { k: "f", label: t("fat"),     v: selectedMeal.fat,     color: "var(--brand-coral)" },
+                      { k: "c", label: t("carbs"),   v: selectedMeal.carbs,   color: "var(--brand-peach)" },
+                    ].map((m) => (
+                      <div key={m.k} className="md-bju-pill">
+                        <div className="md-bju-pill-head">
+                          <span className="md-bju-dot" style={{ background: m.color }} />
+                          <span className="md-bju-name">{m.label}</span>
+                        </div>
+                        <div className="md-bju-val">
+                          {Math.round(m.v || 0)}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="sheet-divider"></div>
-
-                <div className="weight-editor">
-                  <label>{t('exact_weight')}</label>
-                  <div className="editor-row">
+                <div className="md-weight-editor">
+                  <span className="md-weight-label">{t("weight")}</span>
+                  <div className="md-weight-input">
                     <input
                       type="number"
                       value={inputWeight}
                       onChange={(e) => setInputWeight(e.target.value)}
                     />
-                    <button onClick={() => updateMealWeight(inputWeight)}>
-                      {t('recalculate')}
-                    </button>
+                    <span className="md-weight-input-unit">{t("grams_unit")}</span>
                   </div>
+                  <button className="md-recalc-btn" onClick={() => updateMealWeight(inputWeight)}>
+                    {t("recalculate")}
+                  </button>
                 </div>
 
-                <div className="ingredients-section">
-                  <h4>{t('ingredients')}</h4>
+                <div className="md-ing-header">
+                  <div className="md-ing-title">{t("ingredients")}</div>
+                </div>
+
+                <div className="md-ing-list">
                   {selectedMeal.ingredients?.map((ing, i) => (
-                    <div key={i} className="ing-item">
-                      <div className="ing-item-info">
-                        <span className="ing-name">{ing.name}</span>
-                        <div className="ing-details">
-                          <p>
-                            {t('weight')}: {f(ing.weight)} {t('grams_unit')} - {f(ing.cal)} {t('kcal')}
-                          </p>
-                          <p>
-                            {t('protein')}: {f(ing.p)} {t('grams_unit')} - {t('fat')}: {f(ing.f)} {t('grams_unit')} - {t('carbs')}: {f(ing.c)} {t('grams_unit')}
-                          </p>
+                    <div key={i} className="md-ing-card">
+                      <div className="md-ing-info">
+                        <div className="md-ing-name-row">
+                          <span className="md-ing-name">{getIngredientName(ing, i18n.language)}</span>
+                          <span className="md-ing-w">{Math.round(ing.weight || 0)} {t("grams_unit")}</span>
+                        </div>
+                        <div className="md-ing-meta">
+                          <span className="md-ing-kcal">
+                            {Math.round(ing.cal || ing.calories || 0)} {t("kcal")}
+                          </span>
+                        </div>
+                        <div className="md-ing-tags">
+                          {[
+                            { k: "p", v: ing.p || ing.protein || 0, color: "var(--brand-lilac)" },
+                            { k: "f", v: ing.f || ing.fat || 0,     color: "var(--brand-coral)" },
+                            { k: "c", v: ing.c || ing.carbs || 0,   color: "var(--brand-peach)" },
+                          ].map((x) => (
+                            <span key={x.k} className="md-ing-tag">
+                              <span className="md-ing-tag-dot" style={{ background: x.color }} />
+                              {x.k === "p" ? t("protein_short") : x.k === "f" ? t("fat_short") : t("carbs_short")} {Math.round(x.v)}
+                            </span>
+                          ))}
                         </div>
                       </div>
-                      <div className="ing-actions-col">
+                      <div className="md-ing-actions">
                         <button
-                          className="remove-ing-btn"
+                          className="md-ing-iconbtn md-ing-delete-btn"
                           onClick={() => removeIngredient(i)}
+                          aria-label="delete"
                         >
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" />
                           </svg>
                         </button>
                       </div>
@@ -786,19 +1044,39 @@ export default function StatsPage() {
                 </div>
               </div>
 
-              <div className="sheet-footer">
-                <div className="action-buttons-row">
-                  <button className="delete-meal-btn-v2" onClick={deleteMeal}>
-                    {t('delete')}
-                  </button>
-                  <button className="save-btn-large" onClick={saveMeal}>
-                    {t('save')}
-                  </button>
-                </div>
+              <div className="md-save-dock">
+                <button className="md-delete-btn" onClick={deleteMeal}>
+                  {t("delete")}
+                </button>
+                <button className="md-save-btn" onClick={saveMeal}>
+                  {t("save")}
+                </button>
               </div>
             </div>
           </div>
         )}
+
+        {/* ── Delete meal confirm ── */}
+        <BottomSheetPopup
+          open={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          variant="warning"
+          title={t('delete_confirm')}
+          primaryLabel={t('delete')}
+          onPrimary={doDeleteMeal}
+          secondaryLabel={t('cancel')}
+          onSecondary={() => setShowDeleteConfirm(false)}
+        />
+
+        {/* ── Generic error popup ── */}
+        <BottomSheetPopup
+          open={!!errorPopup}
+          onClose={() => setErrorPopup(null)}
+          variant="error"
+          title={errorPopup || ''}
+          primaryLabel={t('ok')}
+          onPrimary={() => setErrorPopup(null)}
+        />
 
         {/* ── Delete ingredient confirm popup ── */}
         {confirmDeleteIngIndex !== null && (

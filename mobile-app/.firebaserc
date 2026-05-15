@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "photo-calorie-f1a13"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }

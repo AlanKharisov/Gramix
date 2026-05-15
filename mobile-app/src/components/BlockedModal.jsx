@@ -27,7 +27,7 @@ export default function BlockedModal({ isOpen, onClose }) {
           maxWidth: 400, width: "100%", color: "#fff", textAlign: "center",
         }}
       >
-        <div style={{ fontSize: 48, color: "#dd1510", marginBottom: 12 }}>⛔</div>
+        <div style={{ fontSize: 48, color: "var(--brand-coral)", marginBottom: 12 }}>⛔</div>
         <h2 style={{ margin: "0 0 16px 0", fontSize: 20 }}>Account blocked</h2>
         <div style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
           {MESSAGES.map(({ lang, text }) => (
@@ -40,9 +40,9 @@ export default function BlockedModal({ isOpen, onClose }) {
         <button
           onClick={onClose}
           style={{
-            background: "#dd1510", color: "#fff", border: "none",
-            padding: "12px 28px", borderRadius: 8, fontSize: 15,
-            fontWeight: 600, cursor: "pointer", width: "100%",
+            background: "var(--brand-mint)", color: "var(--bg-base)", border: "none",
+            padding: "12px 28px", borderRadius: 12, fontSize: 15,
+            fontWeight: 700, cursor: "pointer", width: "100%",
           }}
         >
           OK

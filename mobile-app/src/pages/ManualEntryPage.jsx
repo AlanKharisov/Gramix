@@ -5,14 +5,24 @@ import { collection, getDocs } from "firebase/firestore";
 import { auth, db } from "./firebase-config";
 import { useDailyQuota } from "../hooks/useDailyQuota";
 import { learnIngredients } from "../services/productService";
+import { ensureAccount } from "../services/account";
+import { trackAnalyzeRequest } from "../services/userMetrics";
+import BottomSheetPopup from "../components/BottomSheetPopup";
+import errorPlateImg from "../assets/gramix.png";
 import "./main.css";
-import errorPlateImg from "../assets/plate.png";
 
 export default function ManualEntryPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const dishNameRef = useRef(null);
 
   const { canTakePhoto, incrementQuota, userLimit } = useDailyQuota();
+
+  useEffect(() => {
+    if (dishNameRef.current) {
+      dishNameRef.current.focus();
+    }
+  }, []);
 
   const [dishName, setDishName] = useState("");
   const [ingredients, setIngredients] = useState([{ name: "", weight: "" }]);
@@ -30,8 +40,10 @@ export default function ManualEntryPage() {
     const unsub = auth.onAuthStateChanged(async (user) => {
       if (!user) return;
       try {
+        const accountId = await ensureAccount(user);
+        if (!accountId) return;
         const mealsSnap = await getDocs(
-          collection(db, "users", user.uid, "meals"),
+          collection(db, "users", accountId, "meals"),
         );
         const nameSet = new Set();
         mealsSnap.docs.forEach((d) => {
@@ -134,11 +146,11 @@ export default function ManualEntryPage() {
 
       const data = await response.json();
 
-      if (response.ok) {
-        if (!data || data.error === "unrecognized_dish") {
-          setServerError(true);
-          return;
-        }
+if (response.ok) {
+          if (!data || data.error === "unrecognized_dish") {
+            setServerError(true);
+            return;
+          }
 
         const aiIngredients = (data.ingredients || []).map(ing => ({
           name:     ing.name || "Unknown",
@@ -167,6 +179,7 @@ export default function ManualEntryPage() {
 
         learnIngredients(aiIngredients, lang);
         incrementQuota();
+        trackAnalyzeRequest("manual");
         navigate("/main", { state: { newMeal: meal, direction: 'right' } });
       } else {
         setValidationError(t('server_error'));
@@ -200,8 +213,8 @@ export default function ManualEntryPage() {
       </header>
 
       <div className="me-scroll">
-        <div className="me-placeholder-img" style={{ borderRadius: '50%', overflow: 'hidden', width: '80px', height: '80px' }}>
-          <img src={errorPlateImg} alt="plate" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+        <div className="me-photo-placeholder">
+          <img src={errorPlateImg} alt="" className="me-photo-img" />
         </div>
 
         <div className="me-field-block">
@@ -211,6 +224,7 @@ export default function ManualEntryPage() {
             type="text"
             placeholder={t('dish_name_label')}
             value={dishName}
+            ref={dishNameRef}
             onChange={e => { setDishName(e.target.value); setValidationError(""); }}
           />
         </div>
@@ -284,7 +298,12 @@ export default function ManualEntryPage() {
       </div>
 
       {analyzing && (
-        <div className="analyzing-overlay">
+        <div className="analyzing-overlay analyzing-overlay--fullscreen">
+          <img
+            src="/analyzing.png"
+            alt=""
+            className="analyzing-photo"
+          />
           <div className="loading-spinner"></div>
           <h2 className="analyzing-text">{t('analyzing')}</h2>
           <button className="analyzing-cancel-btn" onClick={cancelAnalysis}>
@@ -293,47 +312,38 @@ export default function ManualEntryPage() {
         </div>
       )}
 
-      {serverError && (
-        <div className="analyzing-overlay" onClick={() => setServerError(false)}>
-          <div className="error-modal-card" onClick={e => e.stopPropagation()}>
-            <div className="error-modal-logo">
-              <span style={{ color: 'var(--text-primary)' }}>Calorie</span>
-              <span style={{ color: '#dd1510' }}>Snap</span>
-            </div>
-            <div className="error-circle-illustration">
-              <img src={errorPlateImg} alt="Не знайдено" className="error-stub-image" />
-            </div>
-            <h3 className="error-modal-title">{t('unrecognized_dish')}</h3>
-            <button className="error-ok-btn" onClick={() => setServerError(false)}>
-              {t('ok')}
-            </button>
-          </div>
-        </div>
-      )}
+      <BottomSheetPopup
+        open={serverError}
+        onClose={() => setServerError(false)}
+        variant="error"
+        icon={
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+        }
+        title={t('popup_recognize_title')}
+        description={t('popup_recognize_desc')}
+        primaryLabel={t('popup_retry')}
+        onPrimary={() => setServerError(false)}
+        secondaryLabel={t('ok')}
+      />
 
-      {showDailyLimit && (
-        <div className="analyzing-overlay" onClick={() => setShowDailyLimit(false)}>
-          <div className="error-modal-card" onClick={e => e.stopPropagation()}>
-            <div className="error-modal-logo">
-              <span style={{ color: 'var(--text-primary)' }}>Calorie</span>
-              <span style={{ color: '#dd1510' }}>Snap</span>
-            </div>
-            <div className="error-circle-illustration">
-              <svg viewBox="0 0 96 96" width="96" height="96" fill="none">
-                <circle cx="48" cy="48" r="46" stroke="#dd1510" strokeWidth="2.5" fill="#1c1c1e" />
-                <text x="48" y="56" textAnchor="middle" fontSize="36" fill="#dd1510" fontWeight="bold">
-                  {userLimit}
-                </text>
-                <path d="M30 70 Q48 60 66 70" stroke="#555" strokeWidth="2" strokeLinecap="round" fill="none" />
-              </svg>
-            </div>
-            <h3 className="error-modal-title">{t('daily_limit_reached', { limit: userLimit })}</h3>
-            <button className="error-ok-btn" onClick={() => setShowDailyLimit(false)}>
-              {t('ok')}
-            </button>
-          </div>
-        </div>
-      )}
+      <BottomSheetPopup
+        open={showDailyLimit}
+        onClose={() => setShowDailyLimit(false)}
+        variant="warning"
+        icon={
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        }
+        title={t('popup_photo_limit_title')}
+        description={t('popup_photo_limit_desc', { limit: userLimit })}
+        primaryLabel={t('ok')}
+        onPrimary={() => setShowDailyLimit(false)}
+      />
     </div>
   );
 }

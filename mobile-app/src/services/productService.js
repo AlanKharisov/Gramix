@@ -1,4 +1,4 @@
-import { auth, db } from "../pages/firebase-config";
+import { db } from "../pages/firebase-config";
 import {
   collection,
   doc,
@@ -7,6 +7,7 @@ import {
   setDoc,
   serverTimestamp,
 } from "firebase/firestore";
+import { getAccountId } from "./account";
 
 const normalizeName = (name) =>
   (name || "")
@@ -21,11 +22,11 @@ const docIdFor = (name, lang) => {
   return slug ? `${lang || "ru"}__${slug}` : null;
 };
 
-const productsCollection = (uid) => collection(db, "users", uid, "products");
+const productsCollection = (accountId) => collection(db, "users", accountId, "products");
 
 export async function learnIngredient(ing, lang, taxonomy) {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return;
+  const accountId = await getAccountId();
+  if (!accountId) return;
 
   const weight = Number(ing.weight_g ?? ing.weight ?? ing.grams ?? 0);
   if (!weight || weight <= 0) return;
@@ -41,7 +42,7 @@ export async function learnIngredient(ing, lang, taxonomy) {
   const c = Number(ing.carbs ?? ing.c ?? 0);
 
   try {
-    const ref = doc(productsCollection(uid), id);
+    const ref = doc(productsCollection(accountId), id);
     const snap = await getDoc(ref);
     if (snap.exists()) return;
     const payload = {
@@ -77,10 +78,10 @@ export async function learnIngredients(ingredients, lang, taxonomies) {
 }
 
 export async function fetchLearnedProductNames() {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return [];
+  const accountId = await getAccountId();
+  if (!accountId) return [];
   try {
-    const snap = await getDocs(productsCollection(uid));
+    const snap = await getDocs(productsCollection(accountId));
     return snap.docs.map((d) => d.data().name).filter(Boolean);
   } catch {
     return [];

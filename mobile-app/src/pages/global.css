@@ -10,15 +10,15 @@ html, body {
   width: 100%;
   max-width: 100%;
   position: relative;
-  background-color: #161616;
-  font-family: "Source Sans Pro", sans-serif;
+  background-color: var(--bg-base);
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* ===== БАЗОВИЙ КОНТЕЙНЕР ===== */
 .app-page {
   min-height: 100vh;
   width: 100%;
-  background-color: #161616;
+  background-color: var(--bg-base);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -33,7 +33,7 @@ html, body {
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
-  background-color: #161616;
+  background-color: var(--bg-base);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -49,14 +49,14 @@ html, body {
   left: 0;
   width: 100%;
   height: 60px;
-  background-color: #323232;
+  background-color: var(--surface-1);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 20px;
   box-sizing: border-box;
   z-index: 1000;
-  border-bottom: 1px solid #4a4a4a;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 /* Центрування header на великих екранах */
@@ -85,18 +85,18 @@ html, body {
 }
 
 .app-header-text span:first-child {
-  color: #dd1510;
+  color: var(--text-primary);
 }
 
 .app-header-text span:last-child {
-  color: #ffffff;
+  color: var(--brand-mint);
 }
 
 .app-profile-icon {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: #4a4a4a;
+  background-color: var(--surface-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -104,6 +104,7 @@ html, body {
   position: absolute;
   right: 20px;
   top: 10px;
+  border: 1px solid var(--line-soft);
 }
 
 .app-profile-icon svg {
@@ -118,12 +119,13 @@ html, body {
   left: 0;
   width: 100%;
   height: 70px;
-  background-color: #323232;
+  background-color: var(--surface-1);
   display: flex;
   align-items: center;
   justify-content: space-around;
   z-index: 1000;
-  border-top: 1px solid #4a4a4a;
+  border-top: 1px solid var(--line-soft);
+  backdrop-filter: blur(12px);
 }
 
 /* Центрування bottom-nav на великих екранах */
@@ -166,12 +168,12 @@ html, body {
 }
 
 .app-nav-item span {
-  font-size: 12px;
+  font-size: 14px;
   color: currentColor;
 }
 
 .app-nav-item.active {
-  color: #dd1510;
+  color: var(--brand-mint);
 }
 
 /* ===== КОНТЕНТ - ТІЛЬКИ ВІН СКРОЛИТЬСЯ ===== */
@@ -199,7 +201,7 @@ html, body {
 /* ===== ЗАГОЛОВКИ ===== */
 .app-title {
   color: #ffffff;
-  font-size: 32px;
+  font-size: 38px;
   font-weight: 700;
   text-align: center;
   margin-bottom: 8px;
@@ -207,21 +209,21 @@ html, body {
 
 @media (max-width: 375px) {
   .app-title {
-    font-size: 28px;
+    font-size: 34px;
   }
 }
 
 .app-title span:first-child {
-  color: #dd1510;
+  color: var(--text-primary);
 }
 
 .app-title span:last-child {
-  color: #ffffff;
+  color: var(--brand-mint);
 }
 
 .app-subtitle {
   color: rgba(255, 255, 255, 0.6);
-  font-size: 16px;
+  font-size: 19px;
   text-align: center;
   opacity: 0.53;
   margin-bottom: 30px;
@@ -230,7 +232,7 @@ html, body {
 
 @media (max-width: 375px) {
   .app-subtitle {
-    font-size: 14px;
+    font-size: 17px;
   }
 }
 
@@ -241,17 +243,17 @@ html, body {
   margin-bottom: 16px;
   padding: 0 20px;
   border-radius: 28px;
-  border: 2px solid #323232;
-  background-color: #1e1e1e;
-  color: #ffffff;
-  font-size: 16px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  font-size: 19px;
   outline: none;
   transition: border-color 0.3s;
   box-sizing: border-box;
 }
 
 .app-input:focus {
-  border-color: #dd1510;
+  border-color: var(--brand-mint);
 }
 
 .app-checkbox-row {
@@ -260,14 +262,14 @@ html, body {
   align-items: center;
   gap: 10px;
   margin: 10px 0 30px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 14px;
+  color: var(--text-dim);
+  font-size: 17px;
 }
 
 .app-checkbox-row input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: #dd1510;
+  accent-color: var(--brand-mint);
 }
 
 .app-button-primary {
@@ -275,18 +277,20 @@ html, body {
   height: 56px;
   border-radius: 28px;
   border: none;
-  background-color: #dd1510;
-  color: #ffffff;
-  font-size: 16px;
+  background-color: var(--brand-mint);
+  color: var(--bg-base);
+  font-size: 19px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 20px;
-  transition: background-color 0.3s;
+  transition: background-color 0.3s, transform 0.1s;
+  box-shadow: 0 8px 20px -8px var(--brand-mint-glow);
 }
 
 .app-button-primary:hover {
-  background-color: #b5120e;
+  background-color: var(--brand-mint-deep);
 }
+.app-button-primary:active { transform: scale(0.98); }
 
 .app-button-primary:disabled {
   opacity: 0.5;
@@ -300,8 +304,8 @@ html, body {
   border-radius: 28px;
   border: none;
   background: transparent;
-  color: #dd1510;
-  font-size: 16px;
+  color: var(--brand-mint);
+  font-size: 19px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -312,13 +316,13 @@ html, body {
 }
 
 .app-fingerprint-button svg {
-  fill: #dd1510;
+  fill: var(--brand-mint);
   width: 28px;
   height: 28px;
 }
 
 .app-fingerprint-button:hover {
-  background-color: rgba(221, 21, 16, 0.1);
+  background-color: oklch(0.78 0.14 165 / 0.12);
 }
 
 /* ===== РОЗДІЛЬНИК ===== */
@@ -333,12 +337,12 @@ html, body {
 .app-link {
   margin-top: 25px;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 15px;
+  font-size: 18px;
   text-align: center;
 }
 
 .app-link span {
-  color: #ff9500;
+  color: var(--brand-peach-deep);
   cursor: pointer;
   margin-left: 5px;
 }
@@ -349,8 +353,8 @@ html, body {
 
 /* ===== ПОМИЛКИ ===== */
 .app-error {
-  color: #dd1510;
-  font-size: 14px;
+  color: var(--brand-coral-deep);
+  font-size: 17px;
   margin: 10px 0;
   text-align: center;
 }
@@ -359,27 +363,28 @@ html, body {
 .stats-period-selector {
   display: flex;
   justify-content: space-around;
-  padding: 16px;
-  background-color: #323232;
+  padding: 5px;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
   margin: 16px 0;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .stats-period-btn {
   background: none;
   border: none;
-  color: #94a3b8;
-  font-size: 14px;
+  color: var(--text-dim);
+  font-size: 17px;
   font-weight: 600;
   cursor: pointer;
   padding: 8px 12px;
-  border-radius: 20px;
+  border-radius: 10px;
   transition: all 0.2s;
 }
 
 .stats-period-btn.active {
-  background-color: #dd1510;
-  color: #ffffff;
+  background-color: var(--brand-mint);
+  color: var(--bg-base);
 }
 
 .stats-month-nav {
@@ -393,22 +398,23 @@ html, body {
 .stats-month-btn {
   background: none;
   border: none;
-  color: #dd1510;
-  font-size: 24px;
+  color: var(--brand-mint);
+  font-size: 29px;
   cursor: pointer;
   padding: 8px 16px;
 }
 
 .stats-month-year {
   color: #ffffff;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 600;
 }
 
 .stats-calendar {
-  background-color: #323232;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 18px;
   margin-bottom: 16px;
 }
 
@@ -421,7 +427,7 @@ html, body {
 
 .stats-calendar-weekday {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -436,7 +442,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 17px;
   border-radius: 8px;
   cursor: pointer;
   transition: transform 0.2s;
@@ -452,12 +458,12 @@ html, body {
 }
 
 .stats-calendar-day.selected {
-  border: 2px solid #dd1510;
+  border: 2px solid var(--brand-mint);
 }
 
 .stats-day-over {
-  background-color: #dd1510;
-  color: #ffffff;
+  background-color: var(--brand-coral);
+  color: var(--bg-base);
 }
 
 .stats-day-good {
@@ -481,7 +487,8 @@ html, body {
   display: flex;
   justify-content: space-around;
   padding: 20px 16px;
-  background-color: #323232;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
   margin: 16px 0;
   border-radius: 20px;
 }
@@ -495,27 +502,28 @@ html, body {
 
 .stats-week-number {
   color: #ffffff;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 600;
 }
 
 .stats-week-name {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   text-transform: uppercase;
 }
 
 .stats-card {
-  background-color: #323232;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
   margin: 16px 0;
   padding: 20px;
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 .stats-title {
   color: #ffffff;
-  font-size: 14px;
+  font-size: 17px;
   margin-bottom: 20px;
 }
 
@@ -527,18 +535,18 @@ html, body {
 
 .stats-label {
   color: #ffffff;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .stats-value {
   color: #94a3b8;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .stats-progress-bar {
   width: 100%;
   height: 10px;
-  background-color: #f2f2f2;
+  background-color: var(--surface-2);
   border-radius: 10px;
   margin-bottom: 16px;
 }
@@ -562,12 +570,12 @@ html, body {
 
 .stats-meal-name {
   color: #ffffff;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .stats-meal-calories {
   color: #94a3b8;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .phone, .main-phone, .stats-phone, .history-phone {
@@ -575,4 +583,23 @@ html, body {
   max-width: 100%;   /* Прибираємо обмеження */
   min-height: 100vh;
   margin: 0;         /* Прибираємо центрування, бо ми вже на весь екран */
+}
+/* Centered loading state used by App.jsx, Profile/Stats/History/Main pages */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  z-index: 4000;
+  padding: 24px;
+}
+.loading-screen h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--text-primary);
 }

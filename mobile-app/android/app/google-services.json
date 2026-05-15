@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "732042817372-2a11l65j19144uu4e25ebi3q2fhe32c3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.foodcaloriesnap.app",
+            "certificate_hash": "f8ff15ad4fee330870ae3dc808594983fee577d1"
+          }
+        },
+        {
+          "client_id": "732042817372-te80l4koofmg8ea1d15sb890431qj9e5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.foodcaloriesnap.app",
+            "certificate_hash": "2f8fa52be78093fa119b07e2464c74ab24abfdb0"
+          }
+        },
+        {
           "client_id": "732042817372-qsctq9fm4ldd9u5qm4pqp0m9mqj27gcn.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -107,7 +107,7 @@ func tryOpenFoodFacts(ctx context.Context, name, lang string) *CategorizeRespons
 	if err != nil {
 		return nil
 	}
-	req.Header.Set("User-Agent", "CalorieSnap/1.0 (caloriesnap.xyz)")
+	req.Header.Set("User-Agent", "Gramix/1.0 (caloriesnap.xyz)")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil

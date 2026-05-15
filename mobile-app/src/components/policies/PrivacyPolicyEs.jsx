@@ -3,9 +3,9 @@ import React from "react";
 export default function PrivacyPolicyEs() {
   return (
     <div id="lang-es" className="lang-section">
-      <h1>Política de privacidad de CalorieSnap</h1>
+      <h1>Política de privacidad de Gramix</h1>
       <p className="updated"><em>Fecha de última actualización: abril de 2026</em></p>
-      <p>Gracias por elegir <strong>CalorieSnap</strong> («Aplicación», «nosotros», «nos», «nuestro»). Esta Política de privacidad explica qué datos recopilamos, cómo los utilizamos y qué derechos tiene usted. Cumplimos los requisitos del Reglamento General de Protección de Datos (RGPD).</p>
+      <p>Gracias por elegir <strong>Gramix</strong> («Aplicación», «nosotros», «nos», «nuestro»). Esta Política de privacidad explica qué datos recopilamos, cómo los utilizamos y qué derechos tiene usted. Cumplimos los requisitos del Reglamento General de Protección de Datos (RGPD).</p>
       
       <h2>1. Datos que recopilamos</h2>
       <h3>1.1 Datos de cuenta</h3>
@@ -120,7 +120,7 @@ export default function PrivacyPolicyEs() {
       
       <h2>9. Contacto y Responsable del tratamiento</h2>
       <p>Para cualquier consulta sobre privacidad y protección de datos, escríbanos a <a href="mailto:caloriesnap26@gmail.com">caloriesnap26@gmail.com</a>.</p>
-      <p>El responsable del tratamiento de la Aplicación CalorieSnap es:</p>
+      <p>El responsable del tratamiento de la Aplicación Gramix es:</p>
       <p>Nombre: Roman Kharisov<br />Ubicación: Valencia, España</p>
     </div>
   );

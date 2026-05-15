@@ -1,0 +1,12 @@
+# Secrets
+backend-go/.env
+backend-go/*.pem
+
+# Go build artifacts
+backend-go/calorie-app
+backend-go/calorie-app.bak
+backend-go/caloriesnap-backend
+backend-go/caloriesnap-backend-new
+
+# Editor / tool state
+.claude/settings.local.json
