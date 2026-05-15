@@ -15,9 +15,9 @@ import { useVerifyModal } from "../contexts/VerifyModalContext";
 import { startResendCooldown } from "../utils/verifyCooldown";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import { ensureAccount } from "../services/account";
+import { API_BASE } from "../config";
 import "./auth-form.css";
 
-const API_BASE = "http://51.20.191.109:8010/api";
 const POLICY_FLAG = "caloriesnap_policy_accepted";
 
 export default function RegisterPage() {

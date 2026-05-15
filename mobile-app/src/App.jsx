@@ -10,6 +10,7 @@ import BlockedModal from "./components/BlockedModal";
 import { VerifyModalContext } from "./contexts/VerifyModalContext";
 import { ensureAccount, accountIdForFirebaseUid, clearAccountCache } from "./services/account";
 import { touchLastActive } from "./services/userMetrics";
+import { API_BASE } from "./config";
 // import { initRevenueCat } from "./services/purchases";
 
 // Auth/onboarding pages stay lazy — they're cold-load only and not part of
@@ -49,7 +50,6 @@ function PageLoader() {
   );
 }
 
-const API_BASE = "http://51.20.191.109:8010/api";
 const PENDING_KEY = "caloriesnap_verified_uid";
 const LAST_ROUTE_KEY = "caloriesnap_last_route";
 

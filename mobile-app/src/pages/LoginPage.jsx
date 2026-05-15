@@ -15,11 +15,11 @@ import { NativeBiometric, BiometryType } from "capacitor-native-biometric";
 import { useVerifyModal } from "../contexts/VerifyModalContext";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import { ensureAccount } from "../services/account";
+import { API_BASE } from "../config";
 import "./auth-form.css";
 
 const PENDING_VERIFIED_KEY = "caloriesnap_verified_uid";
 const POLICY_FLAG = "caloriesnap_policy_accepted";
-const API_BASE = "http://51.20.191.109:8010/api";
 
 export default function LoginPage() {
   const { t } = useTranslation();

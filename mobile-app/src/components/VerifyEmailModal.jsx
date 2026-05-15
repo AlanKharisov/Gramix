@@ -8,9 +8,8 @@ import {
   formatMMSS,
 } from "../utils/verifyCooldown";
 import { accountIdForFirebaseUid } from "../services/account";
+import { API_BASE } from "../config";
 import "./VerifyEmailModal.css";
-
-const API_BASE = "http://51.20.191.109:8010/api";
 
 export default function VerifyEmailModal({ isOpen, email, uid, initialError, onVerified, onBack }) {
   const { t } = useTranslation();

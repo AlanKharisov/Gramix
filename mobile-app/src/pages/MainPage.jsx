@@ -27,6 +27,7 @@ import { CapacitorHttp } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import RingProgress from "../components/RingProgress";
 import BottomSheetPopup from "../components/BottomSheetPopup";
+import { API_BASE } from "../config";
 import "./main.css";
 import "./meal-detail.css";
 import "./onboarding.css";
@@ -277,7 +278,7 @@ export default function MainPage() {
     try {
       const compressed = await compressImage(rawBase64);
 
-      const response = await fetch(`http://51.20.191.109:8010/api/analyze`, {
+      const response = await fetch(`${API_BASE}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -345,7 +346,7 @@ export default function MainPage() {
     setShowResult(false);
     try {
       const response = await CapacitorHttp.post({
-        url: `http://51.20.191.109:8010/api/analyze?t=${Date.now()}`,
+        url: `${API_BASE}/analyze?t=${Date.now()}`,
         headers: { "Content-Type": "application/json" },
         data: {
           text: textInput,
@@ -574,7 +575,7 @@ export default function MainPage() {
     trackIngredientEdit();
     try {
       const response = await CapacitorHttp.post({
-        url: `http://51.20.191.109:8010/api/analyze?t=${Date.now()}`,
+        url: `${API_BASE}/analyze?t=${Date.now()}`,
         headers: { "Content-Type": "application/json" },
         data: { text: `${editingIngName}, ${editedWeight}г`, language: lang },
         connectTimeout: 90000,

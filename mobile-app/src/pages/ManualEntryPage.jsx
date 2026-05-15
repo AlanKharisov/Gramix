@@ -9,6 +9,7 @@ import { ensureAccount } from "../services/account";
 import { trackAnalyzeRequest } from "../services/userMetrics";
 import BottomSheetPopup from "../components/BottomSheetPopup";
 import errorPlateImg from "../assets/gramix.png";
+import { API_BASE } from "../config";
 import "./main.css";
 
 export default function ManualEntryPage() {
@@ -134,7 +135,7 @@ export default function ManualEntryPage() {
     const timeoutId = setTimeout(() => controller.abort(), 90000);
 
     try {
-      const response = await fetch(`http://51.20.191.109:8010/api/analyze`, {
+      const response = await fetch(`${API_BASE}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/gin-contrib/cors"
@@ -211,8 +212,12 @@ func main() {
 	// ── Subscription welcome email (called by RevenueCat webhook bridge) ────
 	r.POST("/api/subscription/welcome", handleSubscriptionWelcome)
 
-	fmt.Println("Gramix backend running on :8010")
-	r.Run(":8010")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8010"
+	}
+	fmt.Println("Gramix backend running on :" + port)
+	r.Run(":" + port)
 }
 
 // decodeBase64 strips the optional data-URL prefix and decodes the Base64 string.

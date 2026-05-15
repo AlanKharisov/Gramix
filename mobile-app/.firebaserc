@@ -1,6 +1,8 @@
 {
   "projects": {
-    "default": "photo-calorie-f1a13"
+    "default": "photo-calorie-f1a13",
+    "prod": "photo-calorie-f1a13",
+    "dev": "gramix-dev"
   },
   "targets": {},
   "etags": {}

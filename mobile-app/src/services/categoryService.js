@@ -1,5 +1,6 @@
 import catalog from "../data/catalog.json";
 import { db } from "../pages/firebase-config";
+import { API_BASE } from "../config";
 import {
   collection,
   doc,
@@ -11,7 +12,7 @@ import {
 
 const SUPPORTED_LANGS = ["en", "ru", "uk", "de", "ja", "zh", "pl", "es"];
 const FUZZY_THRESHOLD = 0.85;
-const BACKEND_URL = "http://51.20.191.109:8010/api/categorize";
+const BACKEND_URL = `${API_BASE}/categorize`;
 const BACKEND_TIMEOUT_MS = 5000;
 
 export const UNCATEGORIZED = "uncategorized";
