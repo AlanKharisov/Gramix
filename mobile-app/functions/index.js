@@ -194,14 +194,14 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
 //
 // Configure in mobile-app/functions/.env:
 //   RC_WEBHOOK_SECRET=<long random string>     # paste same value in RC Dashboard → Project → Webhooks → Authorization header
-//   BACKEND_BASE=http://51.20.191.109:8010     # Go backend that sends the SES email
+//   BACKEND_BASE=https://GRAMIX_BACKEND_URL    # Gramix dev Go backend that sends the Brevo email
 // In RC Dashboard create a webhook with Authorization header:
 //   Authorization: Bearer <RC_WEBHOOK_SECRET>
 //
 // We also rely on `app_user_id` being set to the Firebase uid by the client —
 // see purchases.js `Purchases.configure({ appUserID: uid })`.
 const RC_WEBHOOK_SECRET = process.env.RC_WEBHOOK_SECRET || '';
-const BACKEND_BASE = process.env.BACKEND_BASE || 'http://51.20.191.109:8010';
+const BACKEND_BASE = process.env.BACKEND_BASE || 'https://GRAMIX_BACKEND_URL';
 
 // Map RC product identifiers → our internal plan key + premium quota deltas.
 const RC_PLAN_MAP = {

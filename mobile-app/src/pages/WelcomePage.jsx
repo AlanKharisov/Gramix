@@ -12,9 +12,10 @@ import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import { ensureAccount } from "../services/account";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./welcome.css";
 
-const POLICY_FLAG = "caloriesnap_policy_accepted";
+const POLICY_FLAG = STORAGE_KEYS.POLICY_ACCEPTED;
 
 const LANGUAGES = [
   { code: "en", flag: "🇬🇧", name: "English" },
@@ -35,12 +36,12 @@ export default function WelcomePage() {
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showPolicy, setShowPolicy] = useState(false);
   const [selectedLang, setSelectedLang] = useState(
-    localStorage.getItem("caloriesnap_lang") || i18n.language || "ru"
+    gramixStorage.get(STORAGE_KEYS.LANG) || i18n.language || "ru"
   );
 
   const requestGoogle = () => {
     setGoogleError("");
-    if (localStorage.getItem(POLICY_FLAG) === "1") {
+    if (gramixStorage.get(POLICY_FLAG) === "1") {
       doGoogle();
     } else {
       setShowPolicy(true);
@@ -48,7 +49,7 @@ export default function WelcomePage() {
   };
 
   const handlePolicyAgree = () => {
-    localStorage.setItem(POLICY_FLAG, "1");
+    gramixStorage.set(POLICY_FLAG, "1");
     doGoogle();
   };
 
@@ -98,7 +99,7 @@ export default function WelcomePage() {
 
   const selectLang = (code) => {
     setSelectedLang(code);
-    localStorage.setItem("caloriesnap_lang", code);
+    gramixStorage.set(STORAGE_KEYS.LANG, code);
     i18n.changeLanguage(code);
     setShowLangPicker(false);
   };

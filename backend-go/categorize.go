@@ -107,7 +107,7 @@ func tryOpenFoodFacts(ctx context.Context, name, lang string) *CategorizeRespons
 	if err != nil {
 		return nil
 	}
-	req.Header.Set("User-Agent", "Gramix/1.0 (caloriesnap.xyz)")
+	req.Header.Set("User-Agent", "Gramix/1.0 (dev.gramix.xyz)")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil
@@ -188,13 +188,13 @@ func tryGemini(ctx context.Context, name, lang string) *CategorizeResponse {
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	client, err := genai.NewClient(reqCtx, option.WithAPIKey(apiKey))
+	client, err := genai.NewClient(reqCtx, option.WithAPIKey(cfg.GeminiAPIKey))
 	if err != nil {
 		return nil
 	}
 	defer client.Close()
 
-	model := client.GenerativeModel(modelName)
+	model := client.GenerativeModel(cfg.GeminiModel)
 	model.SystemInstruction = &genai.Content{
 		Parts: []genai.Part{genai.Text(`You are a food categorization assistant.
 

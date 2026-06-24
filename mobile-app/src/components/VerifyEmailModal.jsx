@@ -9,6 +9,7 @@ import {
 } from "../utils/verifyCooldown";
 import { accountIdForFirebaseUid } from "../services/account";
 import { API_BASE } from "../config";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./VerifyEmailModal.css";
 
 export default function VerifyEmailModal({ isOpen, email, uid, initialError, onVerified, onBack }) {
@@ -55,7 +56,7 @@ export default function VerifyEmailModal({ isOpen, email, uid, initialError, onV
     setResending(true);
     setError("");
     try {
-      const lang = localStorage.getItem("caloriesnap_lang") || "en";
+      const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "en";
       const res = await fetch(`${API_BASE}/send-verification`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

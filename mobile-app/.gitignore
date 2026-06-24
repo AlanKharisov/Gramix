@@ -40,4 +40,9 @@ ios/App/build/
 
 # Environment
 .env
-.env.local
+.env.*
+
+# Secrets / service-account keys
+src/vision-key.json
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist

@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { gramixStorage, STORAGE_KEYS } from '../utils/storage';
 
 const en = {
   kcal: 'kcal', grams_unit: 'g', loading: 'Loading...',
@@ -1628,7 +1629,7 @@ i18n.use(initReactI18next).init({
     pl: { translation: pl },
     es: { translation: es },
   },
-  lng: localStorage.getItem('caloriesnap_lang') || 'ru',
+  lng: gramixStorage.get(STORAGE_KEYS.LANG) || 'ru',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });

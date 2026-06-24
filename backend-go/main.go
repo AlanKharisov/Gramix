@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/gin-contrib/cors"
@@ -15,9 +14,6 @@ import (
 	"github.com/joho/godotenv"
 	"google.golang.org/api/option"
 )
-
-const apiKey = "AIzaSyAs-do2oh9BTFpGGokoK4cmyyjsCzg5PGw"
-const modelName = "gemini-3.1-flash-lite-preview"
 
 // defaultSystemInstruction is used when the client does not send one.
 const defaultSystemInstruction = `You are a Food Analysis AI.
@@ -54,12 +50,17 @@ type AnalyzeRequest struct {
 func main() {
 	_ = godotenv.Load()
 
+	cfg = loadConfig()
+	cfg.requireGemini()
+
+	gin.SetMode(cfg.GinMode)
+
 	initFirebase(context.Background())
 
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"},
+		AllowOrigins:     cfg.CORSAllowOrigins,
 		AllowMethods:     []string{"POST", "OPTIONS"},
 		AllowHeaders:     []string{"Content-Type"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -91,14 +92,14 @@ func main() {
 		}
 
 		ctx := context.Background()
-		client, err := genai.NewClient(ctx, option.WithAPIKey(apiKey))
+		client, err := genai.NewClient(ctx, option.WithAPIKey(cfg.GeminiAPIKey))
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 		defer client.Close()
 
-		model := client.GenerativeModel(modelName)
+		model := client.GenerativeModel(cfg.GeminiModel)
 		model.SystemInstruction = &genai.Content{
 			Parts: []genai.Part{genai.Text(sysInstruction)},
 		}
@@ -157,14 +158,14 @@ func main() {
 		}
 
 		ctx := context.Background()
-		client, err := genai.NewClient(ctx, option.WithAPIKey(apiKey))
+		client, err := genai.NewClient(ctx, option.WithAPIKey(cfg.GeminiAPIKey))
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 		defer client.Close()
 
-		model := client.GenerativeModel(modelName)
+		model := client.GenerativeModel(cfg.GeminiModel)
 		model.SystemInstruction = &genai.Content{
 			Parts: []genai.Part{genai.Text(
 				`You are a nutrition label OCR expert. Read the label and extract macronutrients PER 100g (or per 100ml for liquids). ` +
@@ -212,12 +213,8 @@ func main() {
 	// ── Subscription welcome email (called by RevenueCat webhook bridge) ────
 	r.POST("/api/subscription/welcome", handleSubscriptionWelcome)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8010"
-	}
-	fmt.Println("Gramix backend running on :" + port)
-	r.Run(":" + port)
+	fmt.Println("Gramix backend running on :" + cfg.Port)
+	r.Run(":" + cfg.Port)
 }
 
 // decodeBase64 strips the optional data-URL prefix and decodes the Base64 string.

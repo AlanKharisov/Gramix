@@ -3,9 +3,9 @@
   "appName": "Gramix",
   "webDir": "dist",
   "server": {
-    "cleartext": true,
-    "androidScheme": "http",
-    "allowNavigation": ["51.20.191.109", "51.20.191.109.sslip.io"]
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": ["https://GRAMIX_BACKEND_URL"]
   },
   "plugins": {
     "CapacitorHttp": {

@@ -1,12 +1,34 @@
-# Secrets
+# Secrets / env files
+.env
+.env.*
+*.local.env
 backend-go/.env
 backend-go/*.pem
+!backend-go/.env.example
+
+# Firebase service-account keys
+**/service-account*.json
+**/*firebase*.json
+**/*firebase-adminsdk*.json
+**/*.sa.json
+backend-go/*.json
 
 # Go build artifacts
 backend-go/calorie-app
 backend-go/calorie-app.bak
 backend-go/caloriesnap-backend
 backend-go/caloriesnap-backend-new
+backend-go/server
+backend-go/backend-go
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Docker build artifacts
+*.tar
+*.img
+*.oci
 
 # Editor / tool state
 .claude/settings.local.json

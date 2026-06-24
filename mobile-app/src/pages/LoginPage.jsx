@@ -16,10 +16,11 @@ import { useVerifyModal } from "../contexts/VerifyModalContext";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import { ensureAccount } from "../services/account";
 import { API_BASE } from "../config";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./auth-form.css";
 
-const PENDING_VERIFIED_KEY = "caloriesnap_verified_uid";
-const POLICY_FLAG = "caloriesnap_policy_accepted";
+const PENDING_VERIFIED_KEY = STORAGE_KEYS.VERIFIED_UID;
+const POLICY_FLAG = STORAGE_KEYS.POLICY_ACCEPTED;
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -83,11 +84,11 @@ export default function LoginPage() {
     }
 
     if (accountId) {
-      const pendingUid = localStorage.getItem(PENDING_VERIFIED_KEY);
+      const pendingUid = gramixStorage.get(PENDING_VERIFIED_KEY);
       if (pendingUid === cred.user.uid) {
         try {
           await setDoc(doc(db, "users", accountId), { emailVerified: true }, { merge: true });
-          localStorage.removeItem(PENDING_VERIFIED_KEY);
+          gramixStorage.remove(PENDING_VERIFIED_KEY);
         } catch (e) { console.warn("[login] verify-flag write failed:", e); }
       }
     }
@@ -143,7 +144,7 @@ export default function LoginPage() {
 
   const requestGoogle = () => {
     setError("");
-    if (localStorage.getItem(POLICY_FLAG) === "1") {
+    if (gramixStorage.get(POLICY_FLAG) === "1") {
       handleGoogle();
     } else {
       setShowPolicy(true);
@@ -151,7 +152,7 @@ export default function LoginPage() {
   };
 
   const handlePolicyAgree = () => {
-    localStorage.setItem(POLICY_FLAG, "1");
+    gramixStorage.set(POLICY_FLAG, "1");
     handleGoogle();
   };
 
@@ -194,7 +195,7 @@ export default function LoginPage() {
       const ref = doc(db, "users", accountId);
       const snap = await getDoc(ref);
       if (!snap.exists() || !snap.data()?.email) {
-        const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+        const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "ru";
         await setDoc(ref, {
           email: firebaseUser.email,
           language: lang,
@@ -224,7 +225,7 @@ export default function LoginPage() {
     setResetState("sending");
     setError("");
     try {
-      const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+      const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "ru";
       const res = await fetch(`${API_BASE}/send-password-reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -29,7 +29,7 @@ type passwordResetClaims struct {
 }
 
 func resetURLBase() string {
-	return envOr("RESET_URL_BASE", "http://51.20.191.109:8010/reset")
+	return envOr("RESET_URL_BASE", "https://dev.gramix.xyz/reset")
 }
 
 func makePasswordResetToken(uid, email string) (string, error) {

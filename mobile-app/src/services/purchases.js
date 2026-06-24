@@ -30,7 +30,8 @@
 
 import { auth } from "../pages/firebase-config";
 
-const REVENUECAT_ANDROID_KEY = "REPLACE_ME"; // public RC Android key
+const REVENUECAT_ANDROID_KEY =
+  import.meta.env.VITE_REVENUECAT_ANDROID_KEY || ""; // public RC Android key
 
 export const PLANS = {
   monthly: {

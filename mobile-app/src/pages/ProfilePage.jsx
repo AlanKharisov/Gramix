@@ -9,6 +9,7 @@ import { ensureAccount, getAccountId, clearAccountCache } from "../services/acco
 import { PRIVACY_POLICY_URL } from "../config";
 import ConfirmModal from "../components/ConfirmModal";
 import BottomSheetPopup from "../components/BottomSheetPopup";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./main.css";
 import "./profile.css";
 
@@ -56,7 +57,7 @@ export default function ProfilePage() {
     weight: 70,
     goal: "maintain",
     activityLevel: "moderate",
-    language: localStorage.getItem('caloriesnap_lang') || 'ru',
+    language: gramixStorage.get(STORAGE_KEYS.LANG) || 'ru',
     dailyNorm: { calories: 2000 }
   });
 
@@ -124,7 +125,7 @@ export default function ProfilePage() {
       await setDoc(doc(db, "users", accountId), profileUpdate, { merge: true });
       try { await appendNormHistory(accountId, updatedNorm, { goal: data.goal || null }); } catch (err) { console.warn("appendNormHistory failed", err); }
       setData(prev => ({ ...prev, dailyNorm: updatedNorm }));
-      localStorage.setItem('caloriesnap_lang', data.language);
+      gramixStorage.set(STORAGE_KEYS.LANG, data.language);
       i18n.changeLanguage(data.language);
       setShowProfileUpdated(true);
     } catch { alert(t('error')); }

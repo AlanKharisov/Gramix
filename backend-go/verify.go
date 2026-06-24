@@ -44,7 +44,7 @@ func jwtSecret() []byte {
 }
 
 func deepLinkBase() string {
-	return envOr("APP_SCHEME", "caloriesnap://verify")
+	return envOr("APP_SCHEME", "gramix://verify")
 }
 
 // verifyBridgeBase returns the public HTTPS URL that the email button points
@@ -54,7 +54,7 @@ func deepLinkBase() string {
 // are routinely stripped by Gmail and other clients — the bridge is what
 // makes the link actually clickable.
 func verifyBridgeBase() string {
-	return envOr("VERIFY_URL_BASE", "https://verify.caloriesnap.xyz/verify")
+	return envOr("VERIFY_URL_BASE", "https://dev.gramix.xyz/verify")
 }
 
 func emailFrom() string {

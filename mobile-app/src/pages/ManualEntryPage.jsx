@@ -10,6 +10,7 @@ import { trackAnalyzeRequest } from "../services/userMetrics";
 import BottomSheetPopup from "../components/BottomSheetPopup";
 import errorPlateImg from "../assets/gramix.png";
 import { API_BASE } from "../config";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./main.css";
 
 export default function ManualEntryPage() {
@@ -128,7 +129,7 @@ export default function ManualEntryPage() {
       grams: parseFloat(ing.weight),
     }));
     const textDescription = `${trimmedDish}: ${userIngredients.map(i => `${i.name} ${i.grams}g`).join(', ')}`;
-    const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+    const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "ru";
 
     const controller = new AbortController();
     abortRef.current = controller;

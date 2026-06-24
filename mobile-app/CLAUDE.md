@@ -1,4 +1,4 @@
-# CalorieSnap — mobile app
+# Gramix — mobile app
 
 Capacitor-wrapped React SPA that analyses meals from photos/text via a Gemini-backed API and stores the history in Firestore. Runs on Android/iOS and also as a Vite dev server.
 
@@ -6,7 +6,7 @@ Capacitor-wrapped React SPA that analyses meals from photos/text via a Gemini-ba
 - **UI:** React 19 + react-router-dom 7 + react-i18next (8 languages)
 - **Build:** Vite 8
 - **Mobile shell:** Capacitor 8 (Android + iOS)
-- **Backend:** Firebase Auth + Firestore + Storage; REST API at `http://51.20.191.109:8010/api/analyze` (Gemini-based meal recognition)
+- **Backend:** Firebase Auth + Firestore + Storage; REST API at `https://GRAMIX_BACKEND_URL/api/analyze` (Gemini-based meal recognition)
 - **Native plugins:** `@capacitor/device`, `@capacitor/status-bar`, `capacitor-native-biometric`
 
 ## Scripts

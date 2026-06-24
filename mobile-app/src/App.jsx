@@ -11,6 +11,7 @@ import { VerifyModalContext } from "./contexts/VerifyModalContext";
 import { ensureAccount, accountIdForFirebaseUid, clearAccountCache } from "./services/account";
 import { touchLastActive } from "./services/userMetrics";
 import { API_BASE } from "./config";
+import { gramixStorage, STORAGE_KEYS } from "./utils/storage";
 // import { initRevenueCat } from "./services/purchases";
 
 // Auth/onboarding pages stay lazy — they're cold-load only and not part of
@@ -50,8 +51,8 @@ function PageLoader() {
   );
 }
 
-const PENDING_KEY = "caloriesnap_verified_uid";
-const LAST_ROUTE_KEY = "caloriesnap_last_route";
+const PENDING_KEY = STORAGE_KEYS.VERIFIED_UID;
+const LAST_ROUTE_KEY = STORAGE_KEYS.LAST_ROUTE;
 
 async function applyVerifiedFlag(uid) {
   // Deep-link cold launches arrive before Firebase Auth has restored the
@@ -69,7 +70,7 @@ async function applyVerifiedFlag(uid) {
     const accountId = await ensureAccount(current);
     if (!accountId) return false;
     await setDoc(doc(db, "users", accountId), { emailVerified: true }, { merge: true });
-    localStorage.removeItem(PENDING_KEY);
+    gramixStorage.remove(PENDING_KEY);
     return true;
   } catch {
     return false;
@@ -92,7 +93,7 @@ function AppRoutes() {
   const hideVerifyModal = () => setVerifyModal({ show: false, email: "", uid: "", initialError: false });
 
   const handleVerificationSuccess = async (uid) => {
-    localStorage.setItem(PENDING_KEY, uid);
+    gramixStorage.set(PENDING_KEY, uid);
     const applied = await applyVerifiedFlag(uid);
     hideVerifyModal();
     setVerifyResult({ ok: true });
@@ -111,7 +112,7 @@ function AppRoutes() {
 
   const handleDeepLink = async (url) => {
     if (!url) return;
-    if (!url.startsWith("caloriesnap://verify")) return;
+    if (!url.startsWith("gramix://verify")) return;
     let token = null;
     try {
       const u = new URL(url);
@@ -200,7 +201,7 @@ function AppRoutes() {
         let docOk = false;
         try {
           const accountId = await ensureAccount(user);
-          const pendingUid = localStorage.getItem(PENDING_KEY);
+          const pendingUid = gramixStorage.get(PENDING_KEY);
           if (pendingUid === user.uid) {
             await applyVerifiedFlag(user.uid);
           }
@@ -218,7 +219,7 @@ function AppRoutes() {
 
             const lang = userData.language;
             if (lang) {
-              localStorage.setItem("caloriesnap_lang", lang);
+              gramixStorage.set(STORAGE_KEYS.LANG, lang);
               i18n.changeLanguage(lang);
             }
           }
@@ -252,7 +253,7 @@ function AppRoutes() {
         }
       } else {
         hideVerifyModal();
-        localStorage.removeItem(LAST_ROUTE_KEY);
+        gramixStorage.remove(LAST_ROUTE_KEY);
         routeRestoredRef.current = false;
         clearAccountCache();
       }

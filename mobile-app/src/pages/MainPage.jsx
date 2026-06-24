@@ -28,6 +28,7 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import RingProgress from "../components/RingProgress";
 import BottomSheetPopup from "../components/BottomSheetPopup";
 import { API_BASE } from "../config";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./main.css";
 import "./meal-detail.css";
 import "./onboarding.css";
@@ -283,7 +284,7 @@ export default function MainPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           image: compressed,
-          language: localStorage.getItem("caloriesnap_lang") || "ru",
+          language: gramixStorage.get(STORAGE_KEYS.LANG) || "ru",
         }),
         signal: controller.signal,
       });
@@ -320,7 +321,7 @@ export default function MainPage() {
         setShowResult(true);
         learnIngredients(
           normalizedData.ingredients,
-          localStorage.getItem("caloriesnap_lang") || "ru",
+          gramixStorage.get(STORAGE_KEYS.LANG) || "ru",
         );
         trackAnalyzeRequest(sourceMode);
       } else {
@@ -350,7 +351,7 @@ export default function MainPage() {
         headers: { "Content-Type": "application/json" },
         data: {
           text: textInput,
-          language: localStorage.getItem("caloriesnap_lang") || "ru",
+          language: gramixStorage.get(STORAGE_KEYS.LANG) || "ru",
         },
         connectTimeout: 90000,
         readTimeout: 90000,
@@ -387,7 +388,7 @@ export default function MainPage() {
         setShowResult(true);
         learnIngredients(
           aggregated,
-          localStorage.getItem("caloriesnap_lang") || "ru",
+          gramixStorage.get(STORAGE_KEYS.LANG) || "ru",
         );
         trackAnalyzeRequest("manual");
       } else {
@@ -570,7 +571,7 @@ export default function MainPage() {
       return;
     }
 
-    const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+    const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "ru";
     setEditingIngLoading(true);
     trackIngredientEdit();
     try {
@@ -707,7 +708,7 @@ export default function MainPage() {
         setMealImagesCache((prev) => ({ ...prev, [mealId]: imageToSave }));
       }
       // Fire-and-forget: enrich saved meal with category/ingredient keys.
-      const lang = localStorage.getItem("caloriesnap_lang") || "ru";
+      const lang = gramixStorage.get(STORAGE_KEYS.LANG) || "ru";
       categorizeAndPatchMeal(accountId, mealId, mealData.ingredients, lang).catch(
         (e) => console.warn("categorizeAndPatchMeal failed", e)
       );

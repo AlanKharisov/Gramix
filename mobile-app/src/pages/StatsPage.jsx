@@ -36,6 +36,7 @@ import {
 import { ensureAccount, getAccountId } from "../services/account";
 import { trackMealAdded, trackMealDeleted } from "../services/userMetrics";
 import BottomSheetPopup from "../components/BottomSheetPopup";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 
 const PAGE_ORDER = ['/main', '/stats'];
 
@@ -258,7 +259,7 @@ export default function StatsPage() {
 
       // One-shot backfill of legacy meals (no categoryKey on ingredients).
       // Runs at most once per user; gated by users/{accountId}.categoryMigrationDone.
-      const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
+      const lang = gramixStorage.get(STORAGE_KEYS.LANG) || i18n.language || "ru";
       runCategoryMigrationOnce(accountId, lang)
         .then(async (res) => {
           if (res?.ran && res.updated > 0) {
@@ -557,7 +558,7 @@ export default function StatsPage() {
       await batch.commit();
       if (selectedMeal.isNew) trackMealAdded();
       // Fire-and-forget: enrich saved meal with category/ingredient keys.
-      const lang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
+      const lang = gramixStorage.get(STORAGE_KEYS.LANG) || i18n.language || "ru";
       categorizeAndPatchMeal(accountId, mealId, mealData.ingredients, lang).catch(
         (e) => console.warn("categorizeAndPatchMeal failed", e)
       );

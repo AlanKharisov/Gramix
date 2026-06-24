@@ -16,9 +16,10 @@ import { startResendCooldown } from "../utils/verifyCooldown";
 import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import { ensureAccount } from "../services/account";
 import { API_BASE } from "../config";
+import { gramixStorage, STORAGE_KEYS } from "../utils/storage";
 import "./auth-form.css";
 
-const POLICY_FLAG = "caloriesnap_policy_accepted";
+const POLICY_FLAG = STORAGE_KEYS.POLICY_ACCEPTED;
 
 export default function RegisterPage() {
   const { t, i18n } = useTranslation();
@@ -33,7 +34,7 @@ export default function RegisterPage() {
   const [showPolicy, setShowPolicy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const selectedLang = localStorage.getItem("caloriesnap_lang") || i18n.language || "ru";
+  const selectedLang = gramixStorage.get(STORAGE_KEYS.LANG) || i18n.language || "ru";
 
   const sendVerificationEmail = async (uid, userEmail) => {
     try {
@@ -205,7 +206,7 @@ export default function RegisterPage() {
             onClick={() => {
               if (policyOk) {
                 setPolicyOk(false);
-                localStorage.removeItem(POLICY_FLAG);
+                gramixStorage.remove(POLICY_FLAG);
               } else {
                 setShowPolicy(true);
               }
@@ -266,7 +267,7 @@ export default function RegisterPage() {
         requireAgree
         onAgree={() => {
           setPolicyOk(true);
-          localStorage.setItem(POLICY_FLAG, "1");
+          gramixStorage.set(POLICY_FLAG, "1");
         }}
       />
     </div>
