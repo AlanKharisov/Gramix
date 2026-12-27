@@ -1,288 +1,321 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gramix — Дневник питания с ИИ</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --brand-mint: oklch(0.72 0.2 170);
-      --brand-mint-deep: oklch(0.55 0.18 170);
-      --brand-mint-glow: oklch(0.72 0.2 170 / 0.15);
-      --brand-peach: oklch(0.75 0.15 30);
-      --brand-peach-deep: oklch(0.55 0.12 30);
-      --brand-lilac: oklch(0.72 0.15 280);
-      --brand-lilac-deep: oklch(0.52 0.15 280);
-      --brand-coral: oklch(0.7 0.18 15);
-      --brand-coral-deep: oklch(0.52 0.15 15);
-      --brand-green: oklch(0.65 0.18 150);
-      --brand-green-deep: oklch(0.48 0.15 150);
-      
-      --bg-base: #0E1410;
-      --surface-1: #161D18;
-      --surface-2: #1F2823;
-      --line-soft: rgba(255,255,255,0.07);
-      --line-strong: rgba(255,255,255,0.12);
-      
-      --text-primary: #ECF1ED;
-      --text-dim: #8C9690;
-      --text-mute: #5C6660;
-    }
-
-    body {
-      background: var(--bg-base);
-      color: var(--text-primary);
-      font-family: 'Inter', sans-serif;
-      font-size: 16px;
-      line-height: 1.7;
-      min-height: 100vh;
-    }
-
-    header {
-      display: flex;
-      justify-content: center;
-      padding: 28px 24px;
-    }
-
-    .logo { font-weight: 900; font-size: 2rem; letter-spacing: -0.5px; color: var(--brand-mint); }
-
-    .hero {
-      text-align: center;
-      padding: 32px 24px 56px;
-      max-width: 560px;
-      margin: 0 auto;
-    }
-
-    .hero h1 {
-      font-size: clamp(1.9rem, 6vw, 2.8rem);
-      font-weight: 900;
-      line-height: 1.15;
-      letter-spacing: -1px;
-      margin-bottom: 14px;
-      color: var(--brand-mint);
-    }
-
-    .hero > p {
-      font-size: 1rem;
-      color: var(--text-dim);
-      margin-bottom: 28px;
-      line-height: 1.7;
-    }
-
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      background: var(--brand-mint);
-      color: #0E1410;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 700;
-      padding: 14px 28px;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s;
-    }
-
-    .btn-download:hover { background: var(--brand-mint-deep); }
-
-    .features {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 0 24px 80px;
-    }
-
-    .features p {
-      color: var(--text-dim);
-      font-size: 0.95rem;
-      line-height: 1.75;
-      margin-bottom: 16px;
-    }
-
-    .features p strong { color: var(--text-primary); }
-
-    .features h2 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 40px 0 14px;
-      letter-spacing: -0.3px;
-    }
-
-    .features h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 32px 0 10px;
-    }
-
-    .features ol,
-    .features ul {
-      padding-left: 0;
-      list-style: none;
-      margin-bottom: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .features ol { counter-reset: steps; }
-
-    .features ol li {
-      counter-increment: steps;
-      color: var(--text-dim);
-      font-size: 0.95rem;
-      line-height: 1.65;
-      padding-left: 32px;
-      position: relative;
-    }
-
-    .features ol li::before {
-      content: counter(steps);
-      position: absolute;
-      left: 0;
-      top: 2px;
-      width: 20px;
-      height: 20px;
-      background: var(--brand-mint);
-      color: #0E1410;
-      font-size: 0.7rem;
-      font-weight: 700;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .features ul li {
-      color: var(--text-dim);
-      font-size: 0.95rem;
-      line-height: 1.65;
-      padding-left: 18px;
-      position: relative;
-    }
-
-    .features ul li::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 11px;
-      width: 5px;
-      height: 5px;
-      background: var(--brand-mint);
-      border-radius: 50%;
-    }
-
-    .features ol li strong,
-    .features ul li strong { color: var(--text-primary); }
-
-    .features > p:last-of-type {
-      margin-top: 32px;
-      padding-top: 32px;
-      border-top: 1px solid var(--line-strong);
-    }
-
-    .privacy-link {
-      text-align: center;
-      padding: 0 24px 56px;
-    }
-
-    .privacy-link a {
-      font-size: 0.82rem;
-      color: var(--text-mute);
-      text-decoration: none;
-      transition: color 0.15s;
-    }
-
-    .privacy-link a:hover { color: var(--text-dim); }
-
-    @media (max-width: 400px) {
-      .hero h1 { font-size: 1.7rem; }
-      .features h2 { font-size: 1.1rem; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gramix — дневник питания с ИИ</title>
+<meta name="description" content="Gramix — дневник питания с ИИ. Сфотографируйте блюдо, этикетку или напишите название — приложение посчитает калории, белки, жиры и углеводы.">
+<meta name="theme-color" content="#0E1410">
+<link rel="canonical" href="https://www.gramix.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gramix — дневник питания с ИИ">
+<meta property="og:description" content="Gramix — дневник питания с ИИ. Сфотографируйте блюдо, этикетку или напишите название — приложение посчитает калории, белки, жиры и углеводы.">
+<meta property="og:url" content="https://www.gramix.xyz/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+body{margin:0;background:#0E1410}
+a{color:oklch(0.72 0.2 170)}a:hover{color:oklch(0.82 0.16 170)}
+.gx{container:page/inline-size}.cx{container:body/inline-size;min-width:0}
+.gx :focus-visible{outline:3px solid oklch(0.82 0.16 170);outline-offset:3px}
+.gx section{scroll-margin-top:65px}
+.g-two,.g-three{display:grid;grid-template-columns:minmax(0,1fr)}
+.g-three li{display:grid;grid-template-columns:56px minmax(0,1fr)}
+.g-three li>:first-child{grid-row:1/3}
+.g-t{border-collapse:separate;border-spacing:0;overflow:clip}
+.h-qr{display:none}.h-btn{width:100%;max-width:420px}
+.m-l{display:block;padding:11px 0;color:#D3DBD6;text-decoration:none;font-size:17px;line-height:1.35}
+.m-l:hover{color:oklch(0.82 0.16 170)}
+.g-cta:hover{background:oklch(0.8 0.17 170);color:#0E1410}
+.shell{display:grid;grid-template-columns:minmax(0,1fr)}
+.sb,.top-nav{display:none}
+@keyframes drawer{from{transform:translateX(-40px)}}
+.drawer{animation:drawer .2s ease-out}
+@media (prefers-reduced-motion:reduce){.drawer{animation:none}}
+@container page (min-width:700px){.menu-btn,.menu{display:none!important}}
+.f-g{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
+.f-g .m-l{font-size:16px;overflow-wrap:anywhere}
+.f-h.f-h{font-size:16px;letter-spacing:0;line-height:1.5}
+@container body (min-width:540px){.f-g{grid-template-columns:repeat(2,minmax(0,1fr))}.f-g>:first-child{grid-column:1/-1}}
+@container body (min-width:1000px){.f-g{grid-template-columns:5fr 3fr 4fr;gap:64px}.f-g>:first-child{grid-column:auto}}
+.n-in,.g-who{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 28px}.g-who{gap:28px}
+@container body (min-width:400px){.n-in{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container body (min-width:540px){.g-who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container body (min-width:1000px){.g-who{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@container body (min-width:820px){.g-three{grid-template-columns:repeat(3,minmax(0,1fr))}.g-three li{display:block}.g-row{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+@container page (min-width:700px){.shell{grid-template-columns:216px minmax(0,1fr)}.sb{display:block}.gx header{display:none}}
+@container page (min-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}.sb{display:none}.gx header{display:block}.top-nav{display:flex}.g-hero{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.h-qr{display:flex}.h-btn{width:auto}}
+.pick{background:transparent;color:#D3DBD6}
+.pick[aria-pressed=true]{background:oklch(0.72 0.2 170);color:#0E1410}
+</style>
 </head>
 <body>
+<div class="gx" id="top" style="background: #0E1410; color: #ECF1ED; font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.65; -webkit-text-size-adjust: 100%">
 
-  <header>
-    <div class="logo">Gramix</div>
-  </header>
+<div class="shell">
+<aside class="sb" style="background: #161D18; border-right: 1px solid rgba(255,255,255,0.1)">
+<nav aria-label="Боковое меню" style="position: sticky; top: 0; box-sizing: border-box; padding: 24px 20px 28px 24px; flex-direction: column; display: flex">
+<div style="margin-bottom: 18px"><a href="#top" style="font-weight: 900; font-size: 28px; letter-spacing: -0.5px; color: oklch(0.72 0.2 170); text-decoration: none; line-height: 44px">Gramix</a></div>
+<a class="m-l" href="#how">Как это работает</a>
+<a class="m-l" href="#ways">Три способа</a>
+<a class="m-l" href="#screens">Экраны</a>
+<a class="m-l" href="#norm">Норма калорий</a>
+<a class="m-l" href="#who">Для кого</a>
+<a class="m-l" href="privacy.html">Политика</a>
+<div style="margin-top: 20px"><a class="g-cta" href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" style="display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: oklch(0.72 0.2 170); color: #0E1410; font-size: 17px; font-weight: 700; line-height: 24px; padding: 13px 12px; border-radius: 12px; text-decoration: none; width: 100%; box-sizing: border-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex: none"><path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z"></path></svg>Скачать</a></div>
+</nav>
+</aside>
+<div class="cx">
+<header style="position: sticky; top: 0; z-index: 5; background: #0E1410; border-bottom: 1px solid rgba(255,255,255,0.1)">
+<div style="max-width: 1200px; margin: 0 auto; padding: 10px clamp(16px, 4.5cqw, 48px); box-sizing: border-box; display: flex; align-items: center; gap: 12px">
+<button class="menu-btn" type="button" aria-label="Открыть меню" aria-expanded="false" data-menu="open" style="width: 44px; height: 44px; margin-left: -8px; padding: 0; display: grid; place-items: center; background: none; border: 0; color: #ECF1ED; cursor: pointer"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 7h20M3 13h20M3 19h13"></path></svg></button>
+<a href="#top" style="font-weight: 900; font-size: 28px; letter-spacing: -0.5px; color: oklch(0.72 0.2 170); text-decoration: none; line-height: 44px">Gramix</a>
+<nav class="top-nav" aria-label="Разделы" style="gap: 30px; margin-left: 36px"><a class="m-l" style="font-size: 16px" href="#how">Как это работает</a><a class="m-l" style="font-size: 16px" href="#screens">Экраны</a><a class="m-l" style="font-size: 16px" href="#norm">Норма калорий</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center"><a class="g-cta" href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" style="display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: oklch(0.72 0.2 170); color: #0E1410; font-size: 16px; font-weight: 700; line-height: 24px; padding: 10px 18px; border-radius: 12px; text-decoration: none; "><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex: none"><path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z"></path></svg>Скачать</a></div>
+</div>
+<div id="menu" hidden>
+<div class="menu" style="position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh">
+<button type="button" tabindex="-1" aria-label="Закрыть меню" data-menu="close" style="position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(4,8,6,0.72); cursor: pointer"></button>
+<nav class="drawer" aria-label="Меню" style="position: absolute; top: 0; bottom: 0; left: 0; width: min(304px, 86%); box-sizing: border-box; padding: 10px 24px 24px 16px; overflow-y: auto; background: #161D18; border-right: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px"><button type="button" aria-label="Закрыть меню" data-menu="close" style="width: 44px; height: 44px; margin-left: -8px; padding: 0; display: grid; place-items: center; background: none; border: 0; color: #ECF1ED; cursor: pointer"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l14 14M20 6L6 20"></path></svg></button><a href="#top" style="font-weight: 900; font-size: 28px; letter-spacing: -0.5px; color: oklch(0.72 0.2 170); text-decoration: none; line-height: 44px">Gramix</a></div>
+<a class="m-l" href="#how" data-menu="close">Как это работает</a>
+<a class="m-l" href="#ways" data-menu="close">Три способа</a>
+<a class="m-l" href="#screens" data-menu="close">Экраны</a>
+<a class="m-l" href="#norm" data-menu="close">Норма калорий</a>
+<a class="m-l" href="#who" data-menu="close">Для кого</a>
+<a class="m-l" href="privacy.html" data-menu="close">Политика конфиденциальности</a>
+<div style="margin-top: 20px"><a class="g-cta" href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" style="display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: oklch(0.72 0.2 170); color: #0E1410; font-size: 17px; font-weight: 700; line-height: 24px; padding: 14px 12px; border-radius: 12px; text-decoration: none; width: 100%; box-sizing: border-box; white-space: nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex: none"><path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z"></path></svg>Скачать в Google Play</a></div>
+</nav>
+</div>
+</div>
+</header>
+<main>
+<section class="g-two g-hero" style="max-width: 1200px; margin: 0 auto; padding: clamp(28px, 5cqw, 72px) clamp(20px, 4.5cqw, 48px) clamp(56px, 7cqw, 104px); box-sizing: border-box; gap: clamp(36px, 5cqw, 72px); align-items: center">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 20px">
+<p style="margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; color: #B7C1BB">Gramix&nbsp;— дневник питания с&nbsp;ИИ</p>
+<h1 style="margin: 0; font-size: max(clamp(29px, 9.2cqw, 44px), min(4.5cqw, 60px)); line-height: 1.08; font-weight: 900; letter-spacing: -0.03em; color: oklch(0.72 0.2 170)">Сфотографируйте еду. Калории посчитает&nbsp;ИИ</h1>
+<p style="margin: 0; font-size: clamp(18px, 1.6cqw, 21px); line-height: 1.55; color: #D3DBD6; max-width: 31em">Больше не нужно вручную записывать каждый продукт. Снимите тарелку, этикетку или напишите «банан 150&nbsp;г»&nbsp;— за секунды увидите калории, белки, жиры и углеводы.</p>
+<div style="display: flex; align-items: center; gap: 24px; margin-top: 6px; width: 100%">
+<div class="h-btn"><a class="g-cta" href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" style="display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: oklch(0.72 0.2 170); color: #0E1410; font-size: 19px; font-weight: 700; line-height: 24px; padding: 20px clamp(16px, 6cqw, 32px); border-radius: 12px; text-decoration: none; width: 100%; box-sizing: border-box; white-space: nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex: none"><path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z"></path></svg>Скачать в Google Play</a></div>
+<div class="h-qr" style="align-items: center; gap: 14px"><svg width="104" height="104" viewBox="-3 -3 39 39" shape-rendering="crispEdges" role="img" aria-label="QR-код: Gramix в Google Play" style="display: block; flex: none; background: #FFFFFF; border-radius: 10px"><path d="M0 0h7v1h-7zM10 0h1v1h-1zM12 0h2v1h-2zM16 0h8v1h-8zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM19 2h3v1h-3zM23 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM12 3h6v1h-6zM19 3h2v1h-2zM22 3h3v1h-3zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM18 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM11 5h2v1h-2zM14 5h3v1h-3zM20 5h3v1h-3zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h3v1h-3zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM0 8h5v1h-5zM6 8h4v1h-4zM11 8h1v1h-1zM13 8h2v1h-2zM17 8h2v1h-2zM20 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h2v1h-2zM19 9h2v1h-2zM23 9h1v1h-1zM26 9h1v1h-1zM30 9h3v1h-3zM0 10h1v1h-1zM2 10h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM15 10h1v1h-1zM22 10h1v1h-1zM25 10h2v1h-2zM28 10h2v1h-2zM31 10h1v1h-1zM0 11h2v1h-2zM3 11h3v1h-3zM8 11h1v1h-1zM12 11h1v1h-1zM14 11h3v1h-3zM20 11h7v1h-7zM28 11h1v1h-1zM30 11h1v1h-1zM0 12h1v1h-1zM2 12h9v1h-9zM12 12h3v1h-3zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h3v1h-3zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h2v1h-2zM13 13h1v1h-1zM16 13h1v1h-1zM18 13h4v1h-4zM23 13h1v1h-1zM26 13h1v1h-1zM31 13h2v1h-2zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h3v1h-3zM9 14h1v1h-1zM11 14h8v1h-8zM20 14h2v1h-2zM25 14h1v1h-1zM28 14h1v1h-1zM31 14h1v1h-1zM0 15h4v1h-4zM5 15h1v1h-1zM8 15h4v1h-4zM15 15h1v1h-1zM21 15h3v1h-3zM25 15h2v1h-2zM30 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM8 16h1v1h-1zM11 16h1v1h-1zM13 16h3v1h-3zM17 16h1v1h-1zM19 16h1v1h-1zM22 16h4v1h-4zM27 16h2v1h-2zM31 16h1v1h-1zM0 17h2v1h-2zM3 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM16 17h9v1h-9zM26 17h1v1h-1zM29 17h1v1h-1zM31 17h2v1h-2zM1 18h3v1h-3zM6 18h1v1h-1zM15 18h3v1h-3zM20 18h2v1h-2zM25 18h5v1h-5zM31 18h1v1h-1zM2 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM21 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM2 20h5v1h-5zM12 20h4v1h-4zM17 20h1v1h-1zM22 20h4v1h-4zM27 20h2v1h-2zM31 20h1v1h-1zM0 21h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM14 21h1v1h-1zM16 21h8v1h-8zM26 21h2v1h-2zM29 21h1v1h-1zM31 21h2v1h-2zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h8v1h-8zM15 22h1v1h-1zM21 22h1v1h-1zM25 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM2 23h3v1h-3zM8 23h2v1h-2zM11 23h1v1h-1zM15 23h2v1h-2zM20 23h2v1h-2zM23 23h1v1h-1zM25 23h1v1h-1zM27 23h4v1h-4zM0 24h2v1h-2zM3 24h1v1h-1zM5 24h5v1h-5zM11 24h3v1h-3zM15 24h1v1h-1zM17 24h2v1h-2zM20 24h1v1h-1zM22 24h8v1h-8zM32 24h1v1h-1zM8 25h1v1h-1zM12 25h2v1h-2zM16 25h7v1h-7zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h6v1h-6zM20 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM12 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h5v1h-5zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h2v1h-2zM17 28h1v1h-1zM24 28h5v1h-5zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h2v1h-2zM11 29h1v1h-1zM16 29h1v1h-1zM18 29h3v1h-3zM23 29h1v1h-1zM28 29h2v1h-2zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h3v1h-3zM12 30h1v1h-1zM15 30h3v1h-3zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM30 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h3v1h-3zM12 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h3v1h-3zM25 31h2v1h-2zM29 31h2v1h-2zM0 32h7v1h-7zM8 32h3v1h-3zM13 32h2v1h-2zM17 32h1v1h-1zM22 32h3v1h-3zM26 32h2v1h-2zM31 32h1v1h-1z" fill="#0E1410"></path></svg><span style="font-size: 15px; line-height: 1.4; color: #B7C1BB; max-width: 9em">Наведите камеру телефона</span></div>
+</div>
+<ul style="list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; color: #D3DBD6">
+<li style="display: flex; gap: 10px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 4px"><path d="M4 10.5l4 4 8-9"></path></svg><span>Регистрация по email, без спама</span></li>
+<li style="display: flex; gap: 10px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 4px"><path d="M4 10.5l4 4 8-9"></path></svg><span>Фото удаляются через 24&nbsp;часа</span></li>
+<li style="display: flex; gap: 10px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 4px"><path d="M4 10.5l4 4 8-9"></path></svg><span>Интерфейс на 8 языках</span></li>
+</ul>
+</div>
+<div style="background: #161D18; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: clamp(16px, 2cqw, 26px); display: flex; flex-direction: column; gap: 18px">
+<div role="group" aria-label="Пример расчёта" style="display: flex; gap: 4px; padding: 4px; background: #0E1410; border-radius: 13px"><button type="button" class="pick" aria-pressed="true" data-field="tab" data-value="photo" style="flex: 1; height: 44px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">По фото</button><button type="button" class="pick" aria-pressed="false" data-field="tab" data-value="text" style="flex: 1; height: 44px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">По тексту</button></div>
+<div id="by-photo">
+<div><svg viewBox="0 0 440 240" role="img" aria-label="Тарелка с гречкой и куриной грудкой в видоискателе" style="display: block; width: 100%; background: #26312B; border-radius: 16px"><ellipse cx="220" cy="126" rx="116" ry="108" fill="#151C17"></ellipse><circle cx="220" cy="120" r="108" fill="#EEF2EE"></circle><circle cx="220" cy="120" r="84" fill="#DDE4DE"></circle><g fill="none"><path d="M159 139h.1M144 134h.1M183 135h.1M192 99h.1M160 98h.1M135 116h.1M165 137h.1M167 171h.1M177 81h.1M164 100h.1M145 160h.1M153 74h.1M167 112h.1M130 96h.1M139 121h.1M145 125h.1M196 103h.1M135 114h.1M186 101h.1M188 90h.1M130 120h.1M135 102h.1M171 146h.1M162 112h.1M191 134h.1M152 159h.1M133 127h.1M177 122h.1M141 134h.1M142 102h.1M135 157h.1M144 157h.1M170 113h.1M177 131h.1M161 81h.1M160 152h.1M171 154h.1M193 134h.1M192 91h.1M154 71h.1M181 125h.1M196 112h.1M122 149h.1M129 90h.1M153 144h.1M143 129h.1M126 157h.1M156 126h.1M175 128h.1M164 91h.1M155 138h.1M186 118h.1M161 134h.1M175 129h.1M150 104h.1M188 131h.1M158 174h.1M181 148h.1M162 89h.1M188 119h.1M159 155h.1M186 130h.1M158 171h.1M173 90h.1M180 127h.1M159 146h.1M163 170h.1M164 131h.1M188 105h.1M186 120h.1M187 97h.1M168 79h.1M145 123h.1M168 169h.1M192 93h.1M140 158h.1M169 82h.1M171 87h.1M137 86h.1M153 172h.1M170 118h.1M200 113h.1M153 112h.1M171 111h.1M193 114h.1M175 130h.1M136 93h.1M157 72h.1M158 125h.1M162 119h.1" stroke="#6B4A33" stroke-width="13" stroke-linecap="round"></path><path d="M169 110h.1M172 79h.1M181 95h.1M172 106h.1M146 96h.1M188 93h.1M127 129h.1M166 124h.1M132 102h.1M181 92h.1M175 146h.1M162 85h.1M198 125h.1M164 109h.1M132 113h.1M164 94h.1M161 158h.1M171 119h.1M184 149h.1M182 97h.1M121 141h.1M160 109h.1M172 106h.1M145 167h.1M123 144h.1M178 164h.1M166 140h.1M132 123h.1M118 109h.1M157 118h.1M146 158h.1M121 126h.1M146 123h.1M159 170h.1M134 158h.1M193 118h.1M143 86h.1M142 168h.1M117 132h.1M144 168h.1M166 82h.1M143 129h.1M161 91h.1M150 106h.1M172 132h.1M165 102h.1M180 104h.1M135 108h.1M148 111h.1M123 151h.1M173 160h.1M147 147h.1M164 123h.1M196 107h.1M170 78h.1M175 116h.1M131 104h.1M120 99h.1M161 71h.1M184 150h.1M141 82h.1M128 90h.1M144 169h.1M130 144h.1M187 96h.1M150 145h.1M142 158h.1M200 121h.1M135 141h.1M168 97h.1" stroke="#8A6244" stroke-width="9" stroke-linecap="round"></path><path d="M154 125h.1M171 157h.1M146 84h.1M130 160h.1M146 108h.1M198 143h.1M200 118h.1M138 104h.1M177 136h.1M165 171h.1M188 93h.1M171 142h.1M145 170h.1M178 162h.1M144 87h.1M180 115h.1M141 119h.1M164 127h.1M152 139h.1M199 141h.1M148 170h.1M147 80h.1M134 80h.1M185 91h.1M124 106h.1M153 84h.1M141 122h.1M175 92h.1M174 131h.1M174 103h.1M130 149h.1M174 99h.1M136 144h.1M199 131h.1M201 128h.1M168 139h.1M181 84h.1M162 160h.1M121 128h.1M174 165h.1M195 121h.1M195 98h.1M129 155h.1M175 88h.1M185 148h.1M179 107h.1M133 83h.1M151 116h.1M143 103h.1M180 89h.1M143 168h.1M140 101h.1M179 80h.1M190 92h.1M138 86h.1" stroke="#A97C57" stroke-width="7" stroke-linecap="round"></path><path d="M133 99h.1M184 120h.1M190 144h.1M126 122h.1M140 107h.1M162 135h.1M166 73h.1M153 105h.1M198 116h.1M157 122h.1M177 88h.1M154 117h.1M157 112h.1M141 125h.1M132 160h.1M158 75h.1M150 153h.1M152 116h.1M121 149h.1M159 74h.1M147 163h.1M167 80h.1M141 130h.1M199 128h.1M179 111h.1M159 89h.1M130 88h.1M143 159h.1M157 159h.1M180 127h.1" stroke="#C59A72" stroke-width="5" stroke-linecap="round"></path></g><g transform="translate(268 122) rotate(-14)"><path d="M-6 -62C22 -64 43 -42 42 -10C41 20 26 52 2 64C-12 70 -24 58 -27 38C-30 18 -40 0 -39 -22C-38 -44 -26 -60 -6 -62Z" transform="translate(3 6)" fill="#B9C3BB"></path><path d="M-6 -62C22 -64 43 -42 42 -10C41 20 26 52 2 64C-12 70 -24 58 -27 38C-30 18 -40 0 -39 -22C-38 -44 -26 -60 -6 -62Z" fill="#C07F3C"></path><path d="M-8 -57C16 -60 36 -42 35 -13C34 14 20 43 0 55C-11 60 -19 50 -22 34C-25 16 -35 -2 -34 -22C-33 -41 -24 -55 -8 -57Z" fill="#E5AE68"></path><path d="M-14 -51C2 -56 18 -49 26 -36C12 -43 -8 -40 -26 -24C-26 -36 -23 -47 -14 -51Z" fill="#F2CB90"></path><path d="M-29 -20L20 -46M-28 0L32 -27M-20 18L32 -6M-18 37L25 17M-9 52L12 42" fill="none" stroke="#7A4320" stroke-width="5.5" stroke-linecap="round"></path></g><g transform="translate(212 184)"><path d="M-22 4C-8 -2 6 -4 22 -12" fill="none" stroke="#3E8E4B" stroke-width="3" stroke-linecap="round"></path><g fill="#57B25F"><ellipse cx="-14" cy="-6" rx="9" ry="6" transform="rotate(35 -14 -6)"></ellipse><ellipse cx="2" cy="-10" rx="9" ry="6" transform="rotate(30 2 -10)"></ellipse><ellipse cx="-4" cy="8" rx="9" ry="6" transform="rotate(-35 -4 8)"></ellipse><ellipse cx="13" cy="2" rx="9" ry="6" transform="rotate(-35 13 2)"></ellipse><ellipse cx="22" cy="-15" rx="9" ry="6" transform="rotate(-15 22 -15)"></ellipse></g></g><circle cx="140" cy="150" r="15" fill="oklch(0.72 0.2 170)" stroke="#0E1410" stroke-width="3"></circle><text x="140" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#0E1410">1</text><circle cx="306" cy="96" r="15" fill="oklch(0.72 0.2 170)" stroke="#0E1410" stroke-width="3"></circle><text x="306" y="102" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#0E1410">2</text><path d="M44 52V24h28M368 24h28v28M396 188v28h-28M72 216H44v-28" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="margin-top: 10px; font-size: 16px; font-variant-numeric: tabular-nums">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0"><span><strong style="color: oklch(0.72 0.2 170)">1</strong> Гречка <span style="color: #B7C1BB; white-space: nowrap">150 г</span></span><span style="white-space: nowrap">138 ккал</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0"><span><strong style="color: oklch(0.72 0.2 170)">2</strong> Куриная грудка <span style="color: #B7C1BB; white-space: nowrap">120 г</span></span><span style="white-space: nowrap">198 ккал</span></div>
+</div></div>
+</div>
+<div id="by-text" hidden>
+<div style="padding: 12px 0"><div style="background: #0E1410; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 14px 18px; font-size: 22px; font-weight: 600; line-height: 1.4">банан <span data-out="grams">150</span> г</div>
+<label for="grams" style="display: block; margin-top: 20px; font-size: 15px; color: #B7C1BB">Передвиньте, чтобы изменить граммы</label>
+<input id="grams" type="range" min="50" max="300" step="10" value="150" data-field="grams" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: oklch(0.72 0.2 170); cursor: pointer"></div>
+</div>
+<div aria-live="polite" style="font-weight: 900; letter-spacing: -0.015em; line-height: 0.95; font-size: clamp(68px, 6.4cqw, 92px); font-variant-numeric: tabular-nums"><span data-out="kcal">336</span><span style="font-size: 22px; font-weight: 600; letter-spacing: 0; color: #B7C1BB; margin-left: 10px">ккал</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-variant-numeric: tabular-nums">
+<div style="border-top: 4px solid oklch(0.72 0.15 280); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="protein">42,3</span> г</div><div style="font-size: 15px; color: #B7C1BB">Белки</div></div><div style="border-top: 4px solid oklch(0.75 0.15 30); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="fat">5,3</span> г</div><div style="font-size: 15px; color: #B7C1BB">Жиры</div></div><div style="border-top: 4px solid oklch(0.72 0.2 170); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="carbs">29,9</span> г</div><div style="font-size: 15px; color: #B7C1BB">Углеводы</div></div>
+</div>
+</div>
+</section>
 
-  <section class="hero">
-    <h1>Gramix — дневник питания с ИИ</h1>
-    <p>Фото еды → КБЖУ за секунды. Норма, история, состав.</p>
-    <a href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" class="btn-download">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z" fill="currentColor"/>
-      </svg>
-      Скачать в Google Play
-    </a>
-  </section>
+<section id="how" style="background: #161D18">
+<div style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7cqw, 96px) clamp(20px, 4.5cqw, 48px); box-sizing: border-box">
+<h2 style="margin: 0; font-size: clamp(30px, 4cqw, 48px); line-height: 1.12; font-weight: 800; letter-spacing: -0.025em">Как это работает</h2>
+<p style="margin: 12px 0 0; font-size: 19px; color: #B7C1BB">Три шага&nbsp;— и&nbsp;готово</p>
+<ol class="g-three" style="list-style: none; margin: clamp(32px, 4cqw, 56px) 0 0; padding: 0; gap: clamp(32px, 4cqw, 56px)">
+<li><div aria-hidden="true" style="font-size: 56px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: oklch(0.72 0.2 170)">1</div><h3 style="margin: 8px 0 8px; font-size: 21px; line-height: 1.3; font-weight: 700">Добавьте блюдо</h3><p style="margin: 0; color: #B7C1BB">Сфотографируйте еду, сфотографируйте упаковку с составом или просто напишите «банан 150&nbsp;г».</p></li>
+<li><div aria-hidden="true" style="font-size: 56px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: oklch(0.72 0.2 170)">2</div><h3 style="margin: 8px 0 8px; font-size: 21px; line-height: 1.3; font-weight: 700">ИИ считает за вас</h3><p style="margin: 0; color: #B7C1BB">Gemini определяет каждый ингредиент и возвращает калории, белки, жиры и углеводы с разбивкой по составу.</p></li>
+<li><div aria-hidden="true" style="font-size: 56px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: oklch(0.72 0.2 170)">3</div><h3 style="margin: 8px 0 8px; font-size: 21px; line-height: 1.3; font-weight: 700">Смотрите историю</h3><p style="margin: 0; color: #B7C1BB">Блюда сохраняются в дневнике по дням вместе с полным составом.</p></li>
+</ol>
+</div>
+</section>
 
-  <section class="features">
-    <p>
-      Устали вручную записывать каждый продукт?
-      <strong>Gramix</strong> — счётчик калорий с ИИ, который делает ведение
-      дневника питания простым и быстрым. Сфотографируйте блюдо, напишите его
-      название или покажите состав на упаковке — искусственный интеллект всё
-      посчитает за вас.
-    </p>
+<section id="ways" style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7cqw, 96px) clamp(20px, 4.5cqw, 48px); box-sizing: border-box">
+<div class="g-two g-row" style="gap: 32px clamp(32px, 6cqw, 80px)">
+<h2 style="margin: 0; font-size: clamp(30px, 4cqw, 48px); line-height: 1.12; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance">Три способа добавить блюдо</h2>
+<ul style="list-style: none; margin: 0; padding: 0">
+<li style="display: flex; gap: 20px; padding: 0 0 28px; border-bottom: 1px solid rgba(255,255,255,0.12)"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 12h6l3-5h10l3 5h6v18H4z"></path><circle cx="18" cy="20" r="6"></circle></svg><div><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.4; font-weight: 700">Фото блюда</h3><p style="margin: 0; color: #B7C1BB">Сфотографируйте тарелку&nbsp;— ИИ распознает, что на ней, и посчитает КБЖУ.</p></div></li>
+<li style="display: flex; gap: 20px; padding: 28px 0; border-bottom: 1px solid rgba(255,255,255,0.12)"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 11V4h7M25 4h7v7M32 25v7h-7M11 32H4v-7M11 13h14M11 18h14M11 23h8"></path></svg><div><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.4; font-weight: 700">Фото упаковки</h3><p style="margin: 0; color: #B7C1BB">Направьте камеру на этикетку&nbsp;— приложение прочитает состав и посчитает КБЖУ.</p></div></li>
+<li style="display: flex; gap: 20px; padding: 28px 0 0"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="oklch(0.72 0.2 170)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 10V6h18v4M15 6v24M11 30h8M30 14v16M27 14h6M27 30h6"></path></svg><div><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.4; font-weight: 700">Текстом</h3><p style="margin: 0; color: #B7C1BB">Напишите название и граммы&nbsp;— ИИ посчитает КБЖУ.</p></div></li>
+</ul>
+</div>
+</section>
 
-    <h2>✨ Как это работает</h2>
-    <p>Три шага — и готово:</p>
-    <ol>
-      <li><strong>Добавьте блюдо</strong> — сфотографируйте еду, сфотографируйте упаковку с составом или просто напишите «банан 150 г».</li>
-      <li><strong>ИИ считает за вас</strong> — Gemini определяет каждый ингредиент и возвращает калории, белки, жиры и углеводы с разбивкой по составу.</li>
-      <li><strong>Смотрите историю</strong> — блюда сохраняются в дневнике по дням, с фотографиями и полным составом.</li>
-    </ol>
+<section id="screens" style="max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4.5cqw, 48px) clamp(56px, 7cqw, 96px); box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(56px, 7cqw, 88px)">
 
-    <h3>📸 Три способа добавить блюдо</h3>
-    <ul>
-      <li><strong>Фото блюда</strong> — сфотографируйте тарелку, ИИ распознает, что на ней, и посчитает КБЖУ.</li>
-      <li><strong>Фото упаковки</strong> — направьте камеру на этикетку с составом, приложение считает все цифры.</li>
-      <li><strong>Текстом</strong> — напишите название и граммы, ИИ вернёт точный расчёт.</li>
-    </ul>
+<div class="g-two g-row" style="gap: 28px clamp(32px, 6cqw, 80px); align-items: center">
+<div><h2 style="margin: 0 0 14px; font-size: clamp(26px, 3cqw, 36px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Экран «Сегодня»</h2><p style="margin: 0; color: #B7C1BB; max-width: 36em">Все блюда, которые вы ели сегодня, в одном списке. Нажмите на любое блюдо&nbsp;— увидите полный состав ингредиентов с граммами и КБЖУ каждого. Фотографии хранятся 24&nbsp;часа и удаляются автоматически.</p></div>
+<div style="background: #161D18; border-radius: 20px; padding: clamp(18px, 2.4cqw, 28px); font-variant-numeric: tabular-nums">
+<div style="padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.12)"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px"><span style="font-size: 32px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">470 <span style="font-size: 17px; font-weight: 600; letter-spacing: 0; color: #B7C1BB">из 1653 ккал</span></span><span style="font-size: 16px; color: #B7C1BB">осталось 1183</span></div><div aria-hidden="true" style="margin-top: 12px; height: 10px; border-radius: 5px; background: #2A342E"><div style="width: 28%; height: 10px; border-radius: 5px; background: oklch(0.72 0.2 170)"></div></div></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 19px; font-weight: 700"><span>Гречка с курицей</span><span style="white-space: nowrap">336 ккал</span></div>
+<div style="margin: 12px 0 20px; background: #1F2823; border-radius: 12px; padding: 6px 16px; font-size: 16px">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1)"><span>Куриная грудка <span style="color: #B7C1BB; white-space: nowrap">120 г</span></span><span style="white-space: nowrap">198 ккал</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0"><span>Гречка <span style="color: #B7C1BB; white-space: nowrap">150 г</span></span><span style="white-space: nowrap">138 ккал</span></div>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 19px; font-weight: 700; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.12)"><span>Банан</span><span style="white-space: nowrap">134 ккал</span></div>
+</div>
+</div>
 
-    <h3>📅 Экран «Сегодня»</h3>
-    <p>Все блюда, которые вы ели сегодня, в одном списке. Нажмите на любое блюдо — увидите полный состав ингредиентов с граммами и КБЖУ каждого. Фотографии хранятся 24 часа и удаляются автоматически.</p>
+<div class="g-two g-row" style="gap: 28px clamp(32px, 6cqw, 80px); align-items: center">
+<div><h2 style="margin: 0 0 14px; font-size: clamp(26px, 3cqw, 36px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Экран «История»</h2><p style="margin: 0; color: #B7C1BB; max-width: 36em">Календарь с цветовой разметкой: зелёный день&nbsp;— норма калорий соблюдена, красный&nbsp;— превышена, серый&nbsp;— данных нет. Выберите любой день&nbsp;— увидите список блюд и их состав. Переключите период на неделю или месяц&nbsp;— получите суммарное потребление КБЖУ и сравнение с вашей нормой.</p></div>
+<div style="background: #161D18; border-radius: 20px; padding: clamp(18px, 2.4cqw, 28px)">
+<div role="img" aria-label="Пример календаря: зелёные, красные и серые дни" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">
+<div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Пн</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Вт</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Ср</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Чт</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Пт</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Сб</div><div style="font-size: 14px; font-weight: 500; color: #B7C1BB; line-height: 24px">Вс</div>
+<div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">1</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">2</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.52 0.15 15); color: #FFFFFF">3</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">4</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">5</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: #2A342E; color: #B7C1BB">6</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: #2A342E; color: #B7C1BB">7</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">8</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">9</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">10</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.52 0.15 15); color: #FFFFFF">11</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">12</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">13</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">14</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: #2A342E; color: #B7C1BB">15</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">16</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">17</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">18</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">19</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.52 0.15 15); color: #FFFFFF">20</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">21</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">22</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">23</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">24</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.52 0.15 15); color: #FFFFFF">25</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">26</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: oklch(0.72 0.17 150); color: #0E1410">27</div><div style="height: 44px; line-height: 44px; border-radius: 10px; background: #2A342E; color: #B7C1BB">28</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 18px; font-size: 15px; color: #B7C1BB">
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: oklch(0.72 0.17 150)"></span>Норма соблюдена</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: oklch(0.52 0.15 15)"></span>Превышена</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #2A342E"></span>Данных нет</span>
+</div>
+</div>
+</div>
 
-    <h3>📆 Экран «История»</h3>
-    <p>Календарь с цветовой разметкой: зелёный день — норма калорий соблюдена, красный — превышена, серый — данных нет. Выберите любой день — увидите список блюд и их состав. Переключите период на неделю или месяц — получите суммарное потребление КБЖУ и сравнение с вашей нормой.</p>
+<div class="g-two g-row" style="gap: 28px clamp(32px, 6cqw, 80px); align-items: center">
+<div><h2 style="margin: 0 0 14px; font-size: clamp(26px, 3cqw, 36px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Экран «Ингредиенты»</h2><p style="margin: 0; color: #B7C1BB; max-width: 36em">Сводная таблица всех ингредиентов за выбранный период: сегодня, прошлая неделя, месяц или год. Если вы ели гречку пять раз за неделю&nbsp;— она появится одной строкой с суммарными граммами и КБЖУ. В верхней части списка&nbsp;— самые калорийные продукты вашего рациона.</p></div>
+<div style="background: #161D18; border-radius: 20px; padding: clamp(10px, 1.4cqw, 16px) clamp(18px, 2.4cqw, 28px)">
+<table class="g-t" style="width: 100%; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums">
+<thead><tr>
+<th scope="col" style="width: 50%; text-align: left; padding: 12px 8px 12px 0; font-size: 15px; font-weight: 500; color: #B7C1BB; border-bottom: 1px solid rgba(255,255,255,0.16)">За неделю</th>
+<th scope="col" style="width: 24%; text-align: right; padding: 12px 8px; font-size: 15px; font-weight: 500; color: #B7C1BB; border-bottom: 1px solid rgba(255,255,255,0.16)">Граммы</th>
+<th scope="col" style="width: 26%; text-align: right; padding: 12px 0 12px 8px; font-size: 15px; font-weight: 500; color: #B7C1BB; border-bottom: 1px solid rgba(255,255,255,0.16)">Ккал</th>
+</tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; padding: 16px 8px 16px 0; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.1)">Куриная грудка</th><td style="text-align: right; padding: 16px 8px; color: #B7C1BB; border-bottom: 1px solid rgba(255,255,255,0.1)">600</td><td style="text-align: right; padding: 16px 0 16px 8px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1)">990</td></tr>
+<tr><th scope="row" style="text-align: left; padding: 16px 8px 16px 0; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.1)">Гречка <span style="color: oklch(0.72 0.2 170)">×5</span></th><td style="text-align: right; padding: 16px 8px; color: #B7C1BB; border-bottom: 1px solid rgba(255,255,255,0.1)">750</td><td style="text-align: right; padding: 16px 0 16px 8px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1)">690</td></tr>
+<tr><th scope="row" style="text-align: left; padding: 16px 8px 16px 0; font-weight: 600">Банан</th><td style="text-align: right; padding: 16px 8px; color: #B7C1BB">450</td><td style="text-align: right; padding: 16px 0 16px 8px; font-weight: 700">401</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
 
-    <h3>📋 Экран «Ингредиенты»</h3>
-    <p>Сводная таблица всех ингредиентов за выбранный период: сегодня, прошлая неделя, месяц или год. Если вы ели гречку пять раз за неделю — она появится одной строкой с суммарными граммами и КБЖУ. В верхней части списка — самые калорийные продукты вашего рациона.</p>
+<section id="norm" style="background: #161D18">
+<div class="g-two g-row" style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7cqw, 96px) clamp(20px, 4.5cqw, 48px); box-sizing: border-box; gap: 32px clamp(32px, 6cqw, 80px); align-items: center">
+<div><h2 style="margin: 0 0 18px; font-size: clamp(30px, 4cqw, 48px); line-height: 1.12; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance">Персональная норма калорий</h2>
+<p style="margin: 0; font-size: clamp(17px, 1.6cqw, 19px); color: #D3DBD6; max-width: 34em">При регистрации укажите возраст, вес, рост, пол, активность и цель&nbsp;— похудение, поддержание веса или набор массы. Приложение рассчитает вашу индивидуальную норму калорий и БЖУ на день. Данные можно обновить в профиле в любой момент.</p></div>
+<div style="background: #0E1410; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: clamp(16px, 2.2cqw, 28px); display: flex; flex-direction: column; gap: 16px; font-variant-numeric: tabular-nums">
+<div role="group" aria-label="Цель" style="display: flex; gap: 4px; padding: 4px; background: #161D18; border-radius: 13px"><button type="button" class="pick" aria-pressed="true" data-field="goal" data-value="lose" style="flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">Похудеть</button><button type="button" class="pick" aria-pressed="false" data-field="goal" data-value="keep" style="flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">Держать</button><button type="button" class="pick" aria-pressed="false" data-field="goal" data-value="gain" style="flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">Набрать</button></div>
+<div role="group" aria-label="Пол" style="display: flex; gap: 4px; padding: 4px; background: #161D18; border-radius: 13px"><button type="button" class="pick" aria-pressed="true" data-field="sex" data-value="fem" style="flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">Женщина</button><button type="button" class="pick" aria-pressed="false" data-field="sex" data-value="male" style="flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer">Мужчина</button></div>
+<div class="n-in">
+<div><label for="n-weight" style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: #B7C1BB"><span>Вес</span><strong style="color: #ECF1ED; font-weight: 700; white-space: nowrap"><span data-out="weight">65</span> кг</strong></label><input id="n-weight" type="range" min="45" max="140" step="1" value="65" data-field="weight" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: oklch(0.72 0.2 170); cursor: pointer"></div>
+<div><label for="n-height" style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: #B7C1BB"><span>Рост</span><strong style="color: #ECF1ED; font-weight: 700; white-space: nowrap"><span data-out="height">168</span> см</strong></label><input id="n-height" type="range" min="145" max="205" step="1" value="168" data-field="height" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: oklch(0.72 0.2 170); cursor: pointer"></div>
+<div><label for="n-age" style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: #B7C1BB"><span>Возраст</span><strong style="color: #ECF1ED; font-weight: 700; white-space: nowrap"><span data-out="age">30</span></strong></label><input id="n-age" type="range" min="18" max="80" step="1" value="30" data-field="age" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: oklch(0.72 0.2 170); cursor: pointer"></div>
+<div><label for="n-act" style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: #B7C1BB"><span>Активность</span><strong style="color: #ECF1ED; font-weight: 700; white-space: nowrap"><span data-out="actName">средняя</span></strong></label><input id="n-act" type="range" min="0" max="4" step="1" value="2" data-field="act" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: oklch(0.72 0.2 170); cursor: pointer"></div>
+</div>
+<div aria-live="polite" style="font-weight: 900; letter-spacing: -0.015em; line-height: 0.95; font-size: clamp(56px, 5.4cqw, 76px)"><span data-out="norm">1653</span><span style="font-size: 20px; font-weight: 600; letter-spacing: 0; color: #B7C1BB; margin-left: 10px">ккал в день</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><div style="border-top: 4px solid oklch(0.72 0.15 280); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="nP">103</span> г</div><div style="font-size: 15px; color: #B7C1BB">Белки</div></div><div style="border-top: 4px solid oklch(0.75 0.15 30); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="nF">46</span> г</div><div style="font-size: 15px; color: #B7C1BB">Жиры</div></div><div style="border-top: 4px solid oklch(0.72 0.2 170); padding-top: 10px"><div style="font-size: 20px; font-weight: 700; line-height: 1.3; white-space: nowrap"><span data-out="nC">207</span> г</div><div style="font-size: 15px; color: #B7C1BB">Углеводы</div></div></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #B7C1BB"><span data-out="normNote">Ориентировочный расчёт, не медицинская рекомендация.</span></p>
+</div>
+</div>
+</section>
 
-    <h3>🎯 Персональная норма калорий</h3>
-    <p>При регистрации укажите возраст, вес, рост, пол и цель — похудение, поддержание веса или набор массы. Приложение рассчитает вашу индивидуальную норму калорий и БЖУ на день. Данные можно обновить в профиле в любой момент.</p>
+<section id="who" style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7cqw, 96px) clamp(20px, 4.5cqw, 48px); box-sizing: border-box">
+<h2 style="margin: 0; font-size: clamp(30px, 4cqw, 48px); line-height: 1.12; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance">Gramix для&nbsp;вас, если&nbsp;вы</h2>
+<ul class="g-who" style="list-style: none; margin: clamp(28px, 3.4cqw, 44px) 0 0; padding: 0">
+<li style="border-top: 1px solid rgba(255,255,255,0.2); padding: 18px 0 0"><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.3; font-weight: 700">Худеете</h3><p style="margin: 0; color: #B7C1BB">Видите реальный дефицит калорий, а не гадаете.</p></li>
+<li style="border-top: 1px solid rgba(255,255,255,0.2); padding: 18px 0 0"><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.3; font-weight: 700">Набираете массу</h3><p style="margin: 0; color: #B7C1BB">Следите за белком в каждом приёме пищи.</p></li>
+<li style="border-top: 1px solid rgba(255,255,255,0.2); padding: 18px 0 0"><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.3; font-weight: 700">Разбираетесь в рационе</h3><p style="margin: 0; color: #B7C1BB">Понимаете, что именно входит в вашу еду.</p></li>
+<li style="border-top: 1px solid rgba(255,255,255,0.2); padding: 18px 0 0"><h3 style="margin: 0 0 6px; font-size: 21px; line-height: 1.3; font-weight: 700">Цените время</h3><p style="margin: 0; color: #B7C1BB">Не тратите его на таблицы и ручной подсчёт.</p></li>
+</ul>
+</section>
 
-    <h3>⚙️ Дополнительно</h3>
-    <ul>
-      <li>Поддержка 8 языков интерфейса</li>
-      <li>Регистрация и вход по email — без лишних данных и спама</li>
-      <li>Всё работает быстро и без сложных настроек</li>
-    </ul>
+<section style="background: oklch(0.72 0.2 170); color: #0E1410">
+<div style="max-width: 1200px; margin: 0 auto; padding: clamp(52px, 6cqw, 88px) clamp(20px, 4.5cqw, 48px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px">
+<h2 style="margin: 0; flex: 1 1 320px; max-width: 18em; font-size: clamp(28px, 3.6cqw, 44px); line-height: 1.15; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance">Скачайте Gramix&nbsp;— и начните понимать своё питание уже сегодня</h2>
+<div style="display: flex; align-items: center; gap: 24px"><a href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app" style="display: inline-flex; align-items: center; gap: 12px; background: #0E1410; color: #ECF1ED; font-size: 18px; font-weight: 700; line-height: 24px; padding: 18px clamp(18px, 6cqw, 28px); border-radius: 12px; text-decoration: none; white-space: nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex: none"><path d="M3.18 23.76c.3.17.65.2.98.08l11.65-6.73-2.48-2.48-10.15 9.13zM.54 1.26C.2 1.6 0 2.14 0 2.84v18.32c0 .7.2 1.24.55 1.57l.08.08 10.26-10.26v-.24L.62 1.18l-.08.08zM20.1 9.37l-2.93-1.7-2.77 2.77 2.77 2.77 2.95-1.7c.84-.49.84-1.28-.02-1.14zM4.16.24L15.81 6.97l-2.48 2.48L3.18.32a1.1 1.1 0 0 1 .98-.08z"></path></svg>Скачать в Google Play</a><div class="h-qr"><svg width="120" height="120" viewBox="-3 -3 39 39" shape-rendering="crispEdges" role="img" aria-label="QR-код: Gramix в Google Play" style="display: block; flex: none; background: #FFFFFF; border-radius: 10px"><path d="M0 0h7v1h-7zM10 0h1v1h-1zM12 0h2v1h-2zM16 0h8v1h-8zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM19 2h3v1h-3zM23 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM12 3h6v1h-6zM19 3h2v1h-2zM22 3h3v1h-3zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM18 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM11 5h2v1h-2zM14 5h3v1h-3zM20 5h3v1h-3zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM9 7h3v1h-3zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM0 8h5v1h-5zM6 8h4v1h-4zM11 8h1v1h-1zM13 8h2v1h-2zM17 8h2v1h-2zM20 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h2v1h-2zM19 9h2v1h-2zM23 9h1v1h-1zM26 9h1v1h-1zM30 9h3v1h-3zM0 10h1v1h-1zM2 10h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM15 10h1v1h-1zM22 10h1v1h-1zM25 10h2v1h-2zM28 10h2v1h-2zM31 10h1v1h-1zM0 11h2v1h-2zM3 11h3v1h-3zM8 11h1v1h-1zM12 11h1v1h-1zM14 11h3v1h-3zM20 11h7v1h-7zM28 11h1v1h-1zM30 11h1v1h-1zM0 12h1v1h-1zM2 12h9v1h-9zM12 12h3v1h-3zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h3v1h-3zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h2v1h-2zM13 13h1v1h-1zM16 13h1v1h-1zM18 13h4v1h-4zM23 13h1v1h-1zM26 13h1v1h-1zM31 13h2v1h-2zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h3v1h-3zM9 14h1v1h-1zM11 14h8v1h-8zM20 14h2v1h-2zM25 14h1v1h-1zM28 14h1v1h-1zM31 14h1v1h-1zM0 15h4v1h-4zM5 15h1v1h-1zM8 15h4v1h-4zM15 15h1v1h-1zM21 15h3v1h-3zM25 15h2v1h-2zM30 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM8 16h1v1h-1zM11 16h1v1h-1zM13 16h3v1h-3zM17 16h1v1h-1zM19 16h1v1h-1zM22 16h4v1h-4zM27 16h2v1h-2zM31 16h1v1h-1zM0 17h2v1h-2zM3 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM16 17h9v1h-9zM26 17h1v1h-1zM29 17h1v1h-1zM31 17h2v1h-2zM1 18h3v1h-3zM6 18h1v1h-1zM15 18h3v1h-3zM20 18h2v1h-2zM25 18h5v1h-5zM31 18h1v1h-1zM2 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM21 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM2 20h5v1h-5zM12 20h4v1h-4zM17 20h1v1h-1zM22 20h4v1h-4zM27 20h2v1h-2zM31 20h1v1h-1zM0 21h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM14 21h1v1h-1zM16 21h8v1h-8zM26 21h2v1h-2zM29 21h1v1h-1zM31 21h2v1h-2zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h8v1h-8zM15 22h1v1h-1zM21 22h1v1h-1zM25 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM2 23h3v1h-3zM8 23h2v1h-2zM11 23h1v1h-1zM15 23h2v1h-2zM20 23h2v1h-2zM23 23h1v1h-1zM25 23h1v1h-1zM27 23h4v1h-4zM0 24h2v1h-2zM3 24h1v1h-1zM5 24h5v1h-5zM11 24h3v1h-3zM15 24h1v1h-1zM17 24h2v1h-2zM20 24h1v1h-1zM22 24h8v1h-8zM32 24h1v1h-1zM8 25h1v1h-1zM12 25h2v1h-2zM16 25h7v1h-7zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h6v1h-6zM20 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM12 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h5v1h-5zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h2v1h-2zM17 28h1v1h-1zM24 28h5v1h-5zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h2v1h-2zM11 29h1v1h-1zM16 29h1v1h-1zM18 29h3v1h-3zM23 29h1v1h-1zM28 29h2v1h-2zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h3v1h-3zM12 30h1v1h-1zM15 30h3v1h-3zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM30 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h3v1h-3zM12 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h3v1h-3zM25 31h2v1h-2zM29 31h2v1h-2zM0 32h7v1h-7zM8 32h3v1h-3zM13 32h2v1h-2zM17 32h1v1h-1zM22 32h3v1h-3zM26 32h2v1h-2zM31 32h1v1h-1z" fill="#0E1410"></path></svg></div></div>
+</div>
+</section>
+</main>
+<footer style="border-top: 1px solid rgba(255,255,255,0.12); font-size: 16px">
+<div style="max-width: 1200px; margin: 0 auto; padding: clamp(40px, 5cqw, 64px) clamp(20px, 4.5cqw, 48px) 28px; box-sizing: border-box">
+<div class="f-g">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<a href="#top" style="font-weight: 900; font-size: 28px; letter-spacing: -0.5px; color: oklch(0.72 0.2 170); text-decoration: none; line-height: 44px">Gramix</a>
+<p style="margin: 0; color: #B7C1BB; max-width: 22em; font-size: 16px; line-height: 1.6">Дневник питания с ИИ: сфотографировали еду&nbsp;— увидели калории, белки, жиры и углеводы.</p>
 
-    <h3>Для кого это приложение?</h3>
-    <ul>
-      <li>Для тех, кто хочет похудеть и видеть реальный дефицит калорий</li>
-      <li>Для тех, кто набирает мышечную массу и следит за белком</li>
-      <li>Для тех, кто хочет понять, что именно входит в их рацион</li>
-      <li>Для всех, кто ценит своё время и не хочет тратить его на таблицы</li>
-    </ul>
+</div>
+<nav aria-label="Приложение"><h2 class="f-h" style="font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #ECF1ED">Приложение</h2>
+<a class="m-l" href="#how">Как это работает</a>
+<a class="m-l" href="#screens">Экраны</a>
+<a class="m-l" href="#norm">Норма калорий</a>
+<a class="m-l" href="https://play.google.com/store/apps/details?id=com.foodcaloriesnap.app">Google Play</a>
+</nav>
+<nav aria-label="Документы и связь"><h2 class="f-h" style="font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #ECF1ED">Документы и связь</h2>
+<a class="m-l" href="privacy.html">Политика конфиденциальности</a>
+<a class="m-l" href="mailto:caloriesnap26@gmail.com">caloriesnap26@gmail.com</a>
+</nav>
+</div>
+<div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; color: #9AA59F"><span>© 2026 Gramix</span><a href="#top" style="color: #B7C1BB; text-decoration: none; line-height: 44px">Наверх ↑</a></div>
+</div>
+</footer>
+</div>
+</div>
+</div>
+<script>
+const menu = document.getElementById('menu');
+const openBtn = document.querySelector('[data-menu=open]');
+function toggleMenu(open) {
+  menu.hidden = !open;
+  openBtn.setAttribute('aria-expanded', open);
+  (open ? menu.querySelector('.drawer [data-menu=close]') : openBtn).focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-menu]');
+  if (el) toggleMenu(el.dataset.menu === 'open');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) toggleMenu(false); });
 
-    <p>Скачайте <strong>Gramix</strong> — и начните понимать своё питание уже сегодня.</p>
-  </section>
+const state = { tab: 'photo', grams: 150, goal: 'lose', sex: 'fem', weight: 65, height: 168, age: 30, act: 2 };
+const out = (key, value) => document.querySelectorAll('[data-out=' + key + ']').forEach((el) => { el.textContent = value; });
 
-  <div class="privacy-link">
-    <a href="privacy.html">Политика конфиденциальности</a>
-  </div>
+function render() {
+  const s = state;
+  const photo = s.tab === 'photo';
+  document.getElementById('by-photo').hidden = !photo;
+  document.getElementById('by-text').hidden = photo;
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', s[b.dataset.field] === b.dataset.value));
 
+  const per = (v) => (v * s.grams / 100).toFixed(1).replace('.', ',');
+  out('grams', s.grams);
+  out('kcal', photo ? 336 : Math.round(0.89 * s.grams + 0.001));
+  out('protein', photo ? '42,3' : per(1.09));
+  out('fat', photo ? '5,3' : per(0.33));
+  out('carbs', photo ? '29,9' : per(22.84));
+
+  // Та же формула, что в приложении (BiometricPage.jsx)
+  const bmr = 10 * s.weight + 6.25 * s.height - 5 * s.age + (s.sex === 'male' ? 5 : -161);
+  const raw = Math.round(bmr * [1.2, 1.375, 1.55, 1.725, 1.9][s.act]) + { lose: -500, keep: 0, gain: 500 }[s.goal];
+  const norm = Math.max(raw, 1200);
+  const act = ['минимум', 'лёгкая', 'средняя', 'высокая', 'очень высокая'][s.act];
+  for (const k of ['weight', 'height', 'age']) out(k, s[k]);
+  out('actName', act);
+  document.getElementById('n-act').setAttribute('aria-valuetext', act);
+  out('norm', norm);
+  out('nP', Math.round(norm * 0.25 / 4));
+  out('nF', Math.round(norm * 0.25 / 9));
+  out('nC', Math.round(norm * 0.5 / 4));
+  out('normNote', raw < 1200
+    ? 'По формуле выходит меньше 1200 ккал. Такую норму стоит сначала обсудить с врачом.'
+    : 'Ориентировочный расчёт, не медицинская рекомендация.');
+}
+document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => { state[b.dataset.field] = b.dataset.value; render(); }));
+document.querySelectorAll('input[data-field]').forEach((i) => {
+  state[i.dataset.field] = Number(i.value); // браузер мог восстановить положение ползунка
+  i.addEventListener('input', () => { state[i.dataset.field] = Number(i.value); render(); });
+});
+render();
+</script>
 </body>
 </html>
