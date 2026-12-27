@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.300 -3 142.300 36">
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="140" y2="25"><stop stop-color="#A5F0D3"/><stop offset=".28" stop-color="#3FDDAA"/><stop offset=".55" stop-color="#00CC94"/><stop offset="1" stop-color="#0A9C72"/></linearGradient>
+<mask id="w" maskUnits="userSpaceOnUse" x="-2" y="-4" width="144" height="40"><path fill="#fff" d="M-2-4h144v40H-2z"/><path fill="none" stroke="#000" stroke-opacity=".7" stroke-width=".7" stroke-linecap="round" d="M4 33L30 8M56 32L80 9M100 33L128 9"/></mask></defs>
+<path mask="url(#w)" fill="none" stroke="url(#g)" stroke-width="5.200" stroke-linecap="round" stroke-linejoin="round" d="M24 5H11A7 7 0 0 0 4 12V23A7 7 0 0 0 11 30H18A7 7 0 0 0 25 23V18.500H16.500M36 30V19A5 5 0 0 1 41 14H45.500M54.500 14H60.500A5 5 0 0 1 65.500 19V30H57.500A4 4 0 0 1 57.500 22H65.500M76.500 30V19A5 5 0 0 1 81.500 14H97A5 5 0 0 1 102 19V30M89.250 14V30M113 30V15M123.500 14L136.500 30M136.500 14L123.500 30"/>
+<path fill="#62D0A6" transform="translate(108.500 -.5) scale(.34) translate(-65 -47)" d="M92 47.700C78 49 66 52 65.800 71C70 64 76 59.400 84 57C78 61 73 67 67 74.400C82 77 94 68.500 92 47.700Z"/>
+</svg>
